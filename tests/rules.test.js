@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as R from '../src/rules.js';
+
+test('starting values', () => {
+  const p = R.createPlayer(0);
+  assert.deepEqual([p.health, p.armor, p.ammo, p.medkits], [100, 0, 12, 3]);
+});
+test('fire rate is 4 per second', () => {
+  const p = R.createPlayer(0);
+  assert.equal(R.tryFire(p, 1000), true);
+  assert.equal(R.tryFire(p, 1200), false);
+  assert.equal(R.tryFire(p, 1250), true);
+  assert.equal(p.ammo, 10);
+});
+test('no shot or ammo lost while reloading; reload takes 1.5 s', () => {
+  const p = R.createPlayer(0);
+  R.tryFire(p, 0); R.startReload(p, 100);
+  assert.equal(R.tryFire(p, 500), false);
+  assert.equal(p.ammo, 11);
+  R.tick(p, 1600, 0.1);
+  assert.equal(p.ammo, 12);
+});
+test('armour takes damage before health, capped at 100', () => {
+  const p = R.createPlayer(0);
+  R.addArmor(p, 25); R.applyDamage(p, 40, 0);
+  assert.deepEqual([p.armor, p.health], [0, 85]);
+  R.addArmor(p, 500); assert.equal(p.armor, 100);
+});
+test('medkit heals 50 after 3 s and damage cancels it', () => {
+  const p = R.createPlayer(0);
+  R.applyDamage(p, 60, 0); R.startMedkit(p, 0); R.applyDamage(p, 20, 1000); R.tick(p, 3500, 0.1);
+  assert.deepEqual([p.health, p.medkits], [20, 3]);
+  R.startMedkit(p, 4000); R.tick(p, 7000, 0);
+  assert.deepEqual([p.health, p.medkits], [70, 2]);
+});
+test('auto-heal 2 per second after 8 s', () => {
+  const p = R.createPlayer(0);
+  R.applyDamage(p, 20, 0);
+  R.tick(p, 7000, 1); assert.equal(p.health, 80);
+  R.tick(p, 9000, 1); assert.equal(p.health, 82);
+});
+test('down for 10 s, cannot fire, then full respawn without armour', () => {
+  const p = R.createPlayer(0);
+  R.addArmor(p, 25); R.applyDamage(p, 200, 0);
+  assert.equal(R.tryFire(p, 100), false);
+  assert.equal(p.ammo, 12);
+  R.tick(p, 10000, 0.1);
+  assert.deepEqual([p.health, p.armor, p.medkits, p.downUntil], [100, 0, 3, 0]);
+});

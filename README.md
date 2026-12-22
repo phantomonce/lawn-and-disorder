@@ -1,1 +1,3 @@
-# lawn-and-disorder
+# Lawn & Disorder
+Camera FPS web game. Tests: `npm test`.
+Third-party: MediaPipe tasks-vision and EfficientDet-Lite0 model (Apache-2.0, Google).
