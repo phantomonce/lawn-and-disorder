@@ -1,6 +1,6 @@
 import { FilesetResolver, ObjectDetector } from '../vendor/mediapipe/vision_bundle.mjs';
 import { CONFIG } from './config.js';
-import { cropRect } from './targeting.js';
+import { cropRect, ANIMALS } from './targeting.js';
 
 const url = path => new URL(path, import.meta.url).href;
 
@@ -11,7 +11,7 @@ export async function createDetector({ cpuOnly = false } = {}) {
     baseOptions: { modelAssetPath: url('../models/efficientdet_lite0.tflite'), delegate },
     runningMode: 'IMAGE',
     scoreThreshold: CONFIG.detectScore,
-    categoryAllowlist: ['person'],
+    categoryAllowlist: ['person', ...ANIMALS],
   });
   // A GPU can load fine and still fail on the first picture, so try one before trusting it.
   const gpu = async () => {
@@ -38,6 +38,7 @@ export async function createDetector({ cpuOnly = false } = {}) {
       const boxes = model.detect(canvas).detections.map(d => ({
         x: d.boundingBox.originX, y: d.boundingBox.originY,
         w: d.boundingBox.width, h: d.boundingBox.height,
+        label: d.categories[0].categoryName, score: d.categories[0].score,
       }));
       return { boxes, size };
     },

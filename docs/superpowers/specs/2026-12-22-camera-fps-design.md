@@ -69,6 +69,9 @@ Computer-drawn drones appear around you (placed using the phone's motion sensors
 
 **Limit:** each phone places its own drones. Two players cannot see the same drone in the same real spot. (A web app cannot reliably share positions between phones.)
 
+### Hunting mode (added after the first phone test)
+The same detector, set to animals (bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe). People never count. A hit shows the animal and a hit count. Solo for now. Small or fast birds will be hard to hit.
+
 ### Armour pickups
 - **Floating (default):** a vest icon appears around you about every 30 s; turn to it and hold the crosshair on it for 2 s.
 - **QR card (toggle in the menu; host's choice applies to the match):** one fixed QR code, the same for every game, so a print can be reused forever. The menu shows it for printing or saving. Aim at it to collect +25. Extra copies work too. Each player waits 30 s before collecting again, so nobody can camp on a card. Turning the card option on turns floating pickups off.

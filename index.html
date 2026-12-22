@@ -16,6 +16,7 @@
   <h1>Lawn &amp; Disorder</h1>
   <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
   <button id="solo">Solo test</button>
+  <button id="hunt">Hunting</button>
   <label><input type="checkbox" id="testinfo"> Show detection test info</label>
   <p id="status" role="status"></p>
   <p class="note">Install: Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.<br>Matches with friends come in the next update.</p>
@@ -26,14 +27,14 @@
     <svg id="gun" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <g id="muzzle"><path d="M148 62l-30-14 26-6-12-30 24 20 8-28 6 30 26-16-16 28 30 8-32 8z" fill="#ffd34d"/></g>
       <!-- left arm and hand -->
-      <path d="M-10 300L70 232Q100 205 140 196L170 220Q150 250 112 268L90 300Z" fill="#3d4a2a"/>
-      <path d="M128 192q22-18 48-14l12 22q-4 26-34 30-24-6-26-38z" fill="#c68e68"/>
+      <g id="lefthand"><path d="M-10 300L70 232Q100 205 140 196L170 220Q150 250 112 268L90 300Z" fill="#3d4a2a"/>
+      <path d="M128 192q22-18 48-14l12 22q-4 26-34 30-24-6-26-38z" fill="#c68e68"/></g>
       <!-- weapon, seen from behind and slightly left -->
       <path d="M146 76h22l6 40 70 96 30 88h-96l-22-96-14-84z" fill="#23272b"/>
       <path d="M150 70h14v16h-14z" fill="#0f1113"/>
       <path d="M166 118l60 86 24 70-30 4-42-112z" fill="#3b4147"/>
       <path d="M158 100h16l10 18h-22z" fill="#14171a"/>
-      <path d="M150 190l26-6 16 70-34 6z" fill="#181b1e"/>
+      <g id="mag"><path d="M150 190l26-6 16 70-34 6z" fill="#181b1e"/></g>
       <!-- right arm and hand -->
       <path d="M410 300V238Q350 214 300 206L252 236Q262 270 300 286L322 300Z" fill="#46552f"/>
       <path d="M222 216q34-26 70-10l10 30q-18 30-56 26-30-12-24-46z" fill="#d29b74"/>
@@ -51,6 +52,7 @@
     <button id="fire" aria-label="Fire">FIRE</button>
     <button id="quit" aria-label="Quit to menu">✕</button>
     <p id="info"></p>
+    <p id="score"></p>
   </div>
 </div>
 <script type="module" src="src/main.js"></script>

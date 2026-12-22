@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
-import { isHit } from './targeting.js';
+import { isHit, targetsFor } from './targeting.js';
 import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createDetector } from './detector.js';
 import { sounds, unlockSound } from './sound.js';
@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id);
 const video = $('video');
 let detector, player, running = false, firing = false, wakeLock;
 let seen = { boxes: [], size: 1 }, lastDetect = 0, lastFrame = 0, restarting = false;
+let mode = 'solo', hits = 0;
 
 const isPortrait = () => innerHeight > innerWidth;
 
@@ -25,27 +26,35 @@ function release() {
 // which browsers require for full screen and sound.
 async function load() {
   const status = $('status');
-  $('solo').disabled = true;
+  $('solo').disabled = $('hunt').disabled = true;
   unlockSound();
   keepAwake();
   try {
     status.textContent = 'Loading person detector (first time can take a while)…';
     detector ??= await createDetector();
-    status.textContent = 'Ready.';
-    $('solo').textContent = 'Tap to play';
+    status.textContent = 'Ready. Choose a mode.';
     registerWorker();
   } catch (e) {
     console.error(e);
     release();
     status.textContent = e?.message || 'Could not load the person detector. Check your connection and try again.';
   }
-  $('solo').disabled = false;
+  $('solo').disabled = $('hunt').disabled = false;
+}
+
+async function choose(chosen) {
+  mode = chosen;
+  if (detector) return play();
+  await load();
 }
 
 async function play() {
   const status = $('status');
-  $('solo').disabled = true;
+  $('solo').disabled = $('hunt').disabled = true;
   unlockSound();
+  hits = 0;
+  $('score').textContent = '';
+  seen = { boxes: [], size: 1 };
   document.documentElement.requestFullscreen?.()
     .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
   keepAwake();
@@ -58,11 +67,11 @@ async function play() {
     console.error(e);
     quit();
     status.textContent = e.message;
-    $('solo').disabled = false;
+    $('solo').disabled = $('hunt').disabled = false;
     return;
   }
   status.textContent = 'Ready.';
-  $('solo').disabled = false;
+  $('solo').disabled = $('hunt').disabled = false;
   player = R.createPlayer(performance.now());
   lastFrame = performance.now();
   running = true;
@@ -118,12 +127,20 @@ function shoot(now) {
   void $('gun').getBoundingClientRect();
   $('gun').classList.add('recoil');
   flash('muzzle', 60);
-  if (now - seen.at <= CONFIG.detectMaxAgeMs && isHit(seen.boxes, seen.size)) {
+  const target = now - seen.at <= CONFIG.detectMaxAgeMs && aim();
+  if (target) {
+    if (mode === 'hunt') {
+      hits += 1;
+      $('score').textContent = `${target.label.toUpperCase()} · hits ${hits}`;
+    }
     sounds.hit();
     flash('hitmark');
     navigator.vibrate?.(40);
   }
 }
+
+// Animals can be small (birds), so hunting accepts most of the box.
+const aim = () => isHit(seen.boxes, seen.size, mode === 'hunt' ? 0.1 : 0.2);
 
 function frame(now) {
   if (!running) return;
@@ -137,10 +154,11 @@ function frame(now) {
     const t0 = performance.now();
     try {
       seen = detector.detect(video, isPortrait());
+      seen.boxes = targetsFor(mode, seen.boxes, CONFIG.personScore);
       // Stamp after detecting: on a slow phone the pass itself must not make the result stale.
       seen.at = performance.now();
       if ($('testinfo').checked) {
-        $('info').textContent = `people: ${seen.boxes.length} · aim: ${isHit(seen.boxes, seen.size) ? 'ON TARGET' : '-'} · detect ${Math.round(seen.at - t0)} ms`;
+        $('info').textContent = `${mode === 'hunt' ? 'animals' : 'people'}: ${seen.boxes.length} · aim: ${aim() ? 'ON TARGET' : '-'} · detect ${Math.round(seen.at - t0)} ms`;
       }
     } catch (e) {
       detectorFailed(e);
@@ -174,7 +192,8 @@ function hold(id, onDown, onUp) {
 hold('fire', () => { unlockSound(); firing = true; shoot(performance.now()); }, () => { firing = false; unlockSound(); });
 hold('reload', () => { unlockSound(); if (R.startReload(player, performance.now())) sounds.reload(); });
 hold('medkit', () => { unlockSound(); R.startMedkit(player, performance.now()); });
-$('solo').addEventListener('click', () => (detector ? play() : load()));
+$('solo').addEventListener('click', () => choose('solo'));
+$('hunt').addEventListener('click', () => choose('hunt'));
 $('quit').addEventListener('click', quit);
 $('testinfo').addEventListener('change', () => { $('info').textContent = ''; });
 document.addEventListener('contextmenu', e => e.preventDefault());

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cropRect, isHit } from '../src/targeting.js';
+import { cropRect, isHit, targetsFor } from '../src/targeting.js';
 
 test('crop is a centred square of the short side times zoom', () => {
   assert.deepEqual(cropRect(1280, 720, 1), { x: 280, y: 0, size: 720 });
@@ -12,4 +12,15 @@ test('hit only in the middle 60% of the box width', () => {
   assert.equal(isHit([box], 640), null);          // centre 320 is past the right edge
   assert.equal(isHit([{ ...box, x: 300 }], 640), null); // inside box but in outer 20%
   assert.equal(isHit([], 640), null);
+});
+test('hunting sees animals only; solo sees confident people only', () => {
+  const boxes = [{ label: 'person', score: 0.9 }, { label: 'person', score: 0.4 },
+    { label: 'sheep', score: 0.4 }, { label: 'bird', score: 0.36 }];
+  assert.deepEqual(targetsFor('hunt', boxes, 0.45).map(b => b.label), ['sheep', 'bird']);
+  assert.deepEqual(targetsFor('solo', boxes, 0.45), [boxes[0]]);
+});
+test('edge 0.05 accepts a shot near the side of a small animal', () => {
+  const box = { x: 300, y: 300, w: 22, h: 40 };
+  assert.ok(isHit([box], 640, 0.05));
+  assert.equal(isHit([box], 640), null);
 });

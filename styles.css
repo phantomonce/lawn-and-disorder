@@ -18,7 +18,31 @@ h1 { font-size: 2rem; color: #b6f23a; margin-top: auto; }
 }
 #gun { position: absolute; bottom: -2px; left: 50%; height: calc(var(--h) * .55); transform: translateX(-32%); pointer-events: none; transition: transform .2s; }
 #gun.recoil { animation: recoil .15s ease-out; }
-#gun.reloading { transform: translate(-32%, 38%) rotate(14deg); }
+/* 1.5 s, matching CONFIG.reloadMs and the reload sound: tilt, mag out, mag in, rack. */
+#gun.reloading { animation: reload-gun 1.5s ease-in-out; }
+#gun.reloading #mag { animation: reload-mag 1.5s ease-in-out; }
+#gun.reloading #lefthand { animation: reload-hand 1.5s ease-in-out; }
+@keyframes reload-gun {
+  12%, 68% { transform: translate(-32%, 6%) rotate(-16deg); }
+  76% { transform: translate(-32%, 4%) rotate(-4deg); }
+  82% { transform: translate(-32%, 11%) rotate(2deg); }
+  90% { transform: translate(-32%, -2%); }
+}
+@keyframes reload-mag {
+  10% { transform: translate(0, 0); opacity: 1; }
+  30% { transform: translate(10px, 150px); opacity: 0; }
+  34% { transform: translate(-60px, 140px); opacity: 1; }
+  50% { transform: translate(0, 34px); }
+  54%, 100% { transform: translate(0, 0); }
+}
+@keyframes reload-hand {
+  10% { transform: translate(0, 0); }
+  30% { transform: translate(-50px, 110px); }
+  50% { transform: translate(18px, 42px); }
+  54% { transform: translate(18px, 8px); }
+  70% { transform: translate(34px, -40px); }
+  80% { transform: translate(34px, -6px); }
+}
 @keyframes recoil { 40% { transform: translate(-30%, 7%) rotate(3deg); } }
 #muzzle { opacity: 0; }
 #muzzle.on { opacity: 1; }
@@ -41,4 +65,5 @@ h1 { font-size: 2rem; color: #b6f23a; margin-top: auto; }
 #reload b { display: block; font-size: 1.5rem; }
 #reload small { font-size: .65rem; }
 #quit { right: max(12px, var(--sr)); top: 12px; width: 38px; height: 38px; opacity: .6; }
+#score { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); font-size: 1.1rem; font-weight: 800; white-space: nowrap; color: #b6f23a; text-shadow: 0 1px 3px #000; pointer-events: none; }
 #info { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: .85rem; white-space: nowrap; text-shadow: 0 1px 3px #000; pointer-events: none; }
