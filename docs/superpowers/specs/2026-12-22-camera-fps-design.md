@@ -100,6 +100,11 @@ Drawn flies, mosquitoes, wasps and beetles stay around the player, placed by the
 ## Stage 2 (two players)
 A duel for exactly two, any detected person counts. Both tap Ready, 5 minutes, most downs wins. Modes, teams and 3 to 6 players arrive with the colour scan.
 
+## Face, armour and looks (added on request)
+- An original retro-style face (top left) shows damage in four steps and reacts to being hit, kills, kill streaks (3+), reloading, healing, armour, 4+ misses in a row and a minute of doing nothing.
+- Armour pickups are in duel and solo test: one is waiting at the start of each match.
+- Arms and gun are rendered from a 3D model; sounds are computed in the browser.
+
 ## Testing
 - Automated tests for rules (damage, healing, ammo, down, scoring) and colour matching.
 - Browser tests with a fake camera feed and two players connected, using a local PeerJS server and the Firebase emulator; live services are checked on phones.

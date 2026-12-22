@@ -33,6 +33,8 @@
   <button id="solo">Solo test</button>
   <button id="hunt">Hunting</button>
   <button id="bugs-start">Bug Hunt</button>
+  <label><input type="checkbox" id="cards"> Armour from printed QR cards instead of floating vests</label>
+  <button id="show-card" class="small">Show armour card</button>
   <label><input type="checkbox" id="testinfo"> Show detection test info</label>
   <p id="status" role="status"></p>
   <p class="note">Install: Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.</p>
@@ -49,6 +51,13 @@
   <button id="ready" hidden>Ready</button>
   <button id="lobby-leave" class="quiet">Leave</button>
 </section>
+<section id="card" class="screen" hidden>
+  <h2>Armour card</h2>
+  <canvas id="card-qr"></canvas>
+  <p class="note">Save it, then print it large (a full page). Every copy works and can be reused in any game.</p>
+  <a id="card-save" download="lawn-and-disorder-armour-card.png">Save image</a>
+  <button id="card-close">Back</button>
+</section>
 <section id="results" class="screen" hidden>
   <h2 id="result-title"></h2>
   <p id="result-score"></p>
@@ -60,22 +69,13 @@
   <div id="hud">
     <div id="bugs"></div>
     <div id="arrow" hidden>➤</div>
-    <svg id="gun" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <g id="muzzle"><path d="M148 62l-30-14 26-6-12-30 24 20 8-28 6 30 26-16-16 28 30 8-32 8z" fill="#ffd34d"/></g>
-      <!-- left arm and hand -->
-      <g id="lefthand"><path d="M-10 300L70 232Q100 205 140 196L170 220Q150 250 112 268L90 300Z" fill="#3d4a2a"/>
-      <path d="M128 192q22-18 48-14l12 22q-4 26-34 30-24-6-26-38z" fill="#c68e68"/></g>
-      <!-- weapon, seen from behind and slightly left -->
-      <path d="M146 76h22l6 40 70 96 30 88h-96l-22-96-14-84z" fill="#23272b"/>
-      <path d="M150 70h14v16h-14z" fill="#0f1113"/>
-      <path d="M166 118l60 86 24 70-30 4-42-112z" fill="#3b4147"/>
-      <path d="M158 100h16l10 18h-22z" fill="#14171a"/>
-      <g id="mag"><path d="M150 190l26-6 16 70-34 6z" fill="#181b1e"/></g>
-      <!-- right arm and hand -->
-      <path d="M410 300V238Q350 214 300 206L252 236Q262 270 300 286L322 300Z" fill="#46552f"/>
-      <path d="M222 216q34-26 70-10l10 30q-18 30-56 26-30-12-24-46z" fill="#d29b74"/>
-      <path d="M222 220q-18 6-16 22l26 6M230 244q-14 8-10 22l26 0" stroke="#b9835f" stroke-width="13" fill="none" stroke-linecap="round"/>
-    </svg>
+    <div id="vest" hidden></div>
+    <div id="vest-arrow" hidden>➤</div>
+    <div id="gun" aria-hidden="true">
+      <img id="mag" src="img/mag.webp" alt=""><img src="img/body.webp" alt=""><img id="lefthand" src="img/left.webp" alt="">
+      <svg id="muzzle" viewBox="0 0 100 100"><path d="M50 50L20 40l24-2-12-30 18 24 6-32 6 30 22-18-14 28 30 8-30 6 12 20-24-14-8 26-4-28z" fill="#ffd34d"/><circle cx="50" cy="48" r="13" fill="#fff"/></svg>
+    </div>
+    <div id="face" aria-hidden="true"></div>
     <div id="hurt"></div>
     <div id="crosshair"><i></i></div>
     <div id="hitmark">✕</div>

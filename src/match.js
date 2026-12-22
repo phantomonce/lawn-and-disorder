@@ -7,17 +7,17 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
 
-export function createMatch({ id, name, isHost, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
+export function createMatch({ id, name, isHost, cards = false, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
   const me = { id, name, ready: false, downs: 0 };
   const m = {
-    me, other: null, phase: 'lobby', round: 0, player: R.createPlayer(now), endsAt: 0, result: null,
+    me, other: null, cards, phase: 'lobby', round: 0, player: R.createPlayer(now), endsAt: 0, result: null,
     lastHeard: 0, lastPing: 0,
   };
   const out = msg => send({ ...msg, from: id });
   const msLeft = () => (m.phase === 'playing' ? Math.max(0, m.endsAt - clock()) : 0);
   const beat = (type = 'beat') => out({
     type, name: me.name, phase: m.phase, round: m.round, ready: me.ready,
-    downs: me.downs, health: m.player.health, msLeft: msLeft(), yourDowns: m.other?.downs ?? 0,
+    downs: me.downs, health: m.player.health, cards: m.cards, msLeft: msLeft(), yourDowns: m.other?.downs ?? 0,
   });
 
   function begin(t, round, left) {
@@ -56,6 +56,7 @@ export function createMatch({ id, name, isHost, now, send, clock = () => Date.no
   function reconcile(msg, t) {
     m.other.health = msg.health;
     if (!isHost) {
+      m.cards = !!msg.cards;   // the host's choice applies to the match
       if (msg.phase === 'playing' && (msg.round > m.round || (msg.round === m.round && m.phase === 'lobby'))) {
         finish('time');
         begin(t, msg.round, msg.msLeft);

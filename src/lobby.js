@@ -59,7 +59,7 @@ export function createLobby(app) {
     // Kept for the tab, so a reload is recognised as the same player.
     const id = sessionStorage.getItem('player') || playerId();
     sessionStorage.setItem('player', id);
-    match = createMatch({ id, name, isHost, now: performance.now(), send, onChange: render, onEvent });
+    match = createMatch({ id, name, isHost, cards: $('cards').checked, now: performance.now(), send, onChange: render, onEvent });
     clearInterval(timer);
     timer = setInterval(() => match?.tick(performance.now()), 250);
   }

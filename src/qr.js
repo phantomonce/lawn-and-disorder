@@ -2,11 +2,11 @@
 import qrcode from '../vendor/net/qrcode.mjs';
 import { loadScript } from './net/code.js';
 
-export function drawQR(canvas, text) {
+export function drawQR(canvas, text, cell = 6) {
   const qr = qrcode(0, 'L');
   qr.addData(text);
   qr.make();
-  const n = qr.getModuleCount(), cell = 6, quiet = 4 * cell;
+  const n = qr.getModuleCount(), quiet = 4 * cell;
   canvas.width = canvas.height = n * cell + 2 * quiet;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff';
@@ -23,6 +23,26 @@ export async function readQR(source, width, height) {
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.drawImage(source, 0, 0, width, height);
   return window.jsQR(ctx.getImageData(0, 0, width, height).data, width, height)?.data ?? null;
+}
+
+// A code in the picture: its text, plus where it sits relative to the picture's middle
+// (x, y = its centre; w, h = its size; all in scanned pixels). Null if none.
+export async function locateQR(video, maxWidth) {
+  if (!window.jsQR) await loadScript(new URL('../vendor/net/jsQR.js', import.meta.url).href);
+  const scale = Math.min(1, maxWidth / video.videoWidth);
+  const width = Math.round(video.videoWidth * scale), height = Math.round(video.videoHeight * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, width, height);
+  const code = window.jsQR(ctx.getImageData(0, 0, width, height).data, width, height);
+  if (!code) return null;
+  const l = code.location;
+  const xs = [l.topLeftCorner, l.topRightCorner, l.bottomLeftCorner, l.bottomRightCorner];
+  const span = k => [Math.min(...xs.map(p => p[k])), Math.max(...xs.map(p => p[k]))];
+  const [x0, x1] = span('x'), [y0, y1] = span('y');
+  return { text: code.data, x: (x0 + x1) / 2 - width / 2, y: (y0 + y1) / 2 - height / 2, w: x1 - x0, h: y1 - y0 };
 }
 
 // Resolves with the first pairing code seen, or null once cancelled() is true.

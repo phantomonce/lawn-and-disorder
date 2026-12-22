@@ -6,5 +6,7 @@ export const CONFIG = {
   downMs: 10000,
   detectIntervalMs: 80, detectZooms: [0.75, 0.35], detectScore: 0.35, personScore: 0.45, detectMaxAgeMs: 450,
   bugCount: 6, cameraFovDeg: 65,
+  pickupArmor: 25, pickupHoldMs: 2000, pickupEveryMs: 30000,
+  streakKills: 3, streakWindowMs: 20000, missesToSulk: 4, idleMs: 60000,
   matchMs: 300000, pingMs: 1000, quietMs: 6000, lostMs: 30000, replaceMs: 5000,
 };

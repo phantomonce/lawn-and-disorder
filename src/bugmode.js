@@ -1,6 +1,7 @@
 // Bug Hunt: motion sensor in, drawn bugs out.
 import { CONFIG } from './config.js';
 import * as B from './bugs.js';
+import { motion } from './motion.js';
 
 const wings = '<g class="wings"><ellipse cx="30" cy="34" rx="24" ry="11" transform="rotate(30 30 34)"/><ellipse cx="70" cy="34" rx="24" ry="11" transform="rotate(-30 70 34)"/></g>';
 const legs = '<path d="M38 52L16 46M38 62L14 68M40 70L24 90M62 52L84 46M62 62L86 68M60 70L76 90" stroke="#111" stroke-width="3" fill="none"/>';
@@ -12,11 +13,7 @@ const ART = {
 };
 
 export function createBugMode(layer, arrow) {
-  let angles = null, bugs = [], view = null;
-  const onTurn = e => { if (e.beta != null) angles = [e.alpha ?? 0, e.beta, e.gamma ?? 0]; };
-
-  // A portrait page is drawn sideways (see styles.css), which matches a screen angle of 90.
-  const screenAngle = portrait => portrait ? 90 : (screen.orientation?.angle ?? window.orientation ?? 90);
+  let bugs = [], view = null;
 
   function add(spread) {
     const bug = B.spawn(view, spread);
@@ -28,25 +25,17 @@ export function createBugMode(layer, arrow) {
   }
 
   return {
-    // Call directly from a tap: iPhone only asks for motion access then.
-    start() {
-      this.stop();
-      // A refusal shows up as no readings, which main.js reports.
-      window.DeviceOrientationEvent?.requestPermission?.().catch(() => {});
-      addEventListener('deviceorientation', onTurn);
-    },
     stop() {
-      removeEventListener('deviceorientation', onTurn);
       layer.replaceChildren();
       arrow.hidden = true;
-      angles = view = null;
+      view = null;
       bugs = [];
     },
-    hasMotion: () => angles !== null,
 
     update(now, portrait, width, height) {
+      const angles = motion.angles();
       if (!angles) return;
-      view = B.basis(...angles, screenAngle(portrait));
+      view = B.basis(...angles, motion.screenAngle(portrait));
       // The first bug starts just in front, so there is something to see at once.
       if (!bugs.length) add(15);
       while (bugs.length < CONFIG.bugCount) add(180);

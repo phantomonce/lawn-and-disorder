@@ -106,3 +106,12 @@ test('a friend who vanishes from the lobby is dropped after 30 s', () => {
   b.join(); w.lose(() => true); a.tick(31000);
   assert.equal(a.other, null);
 });
+
+test("the host's armour card choice reaches the guest before the round starts", () => {
+  const peers = [];
+  const make = (i, cards) => createMatch({ id: `${i}`, name: `P${i}`, isHost: i === 0, cards, now: 0, clock: () => 0,
+    send: msg => peers[1 - i]?.receive(msg, 0) });
+  peers.push(make(0, true), make(1, false));
+  peers[1].join(); peers[0].setReady(0); peers[1].setReady(0);
+  assert.equal(peers[1].cards, true);
+});

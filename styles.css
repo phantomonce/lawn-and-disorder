@@ -16,36 +16,40 @@ h1 { font-size: 2rem; color: #b6f23a; margin-top: auto; }
 @media (orientation: portrait) {
   #hud { width: 100dvh; height: 100vw; left: 100vw; transform-origin: top left; transform: rotate(90deg); --h: 100vw; --sl: env(safe-area-inset-top); --sr: env(safe-area-inset-bottom); }
 }
-#gun { position: absolute; bottom: -2px; left: 50%; height: calc(var(--h) * .55); transform: translateX(-32%); pointer-events: none; transition: transform .2s; }
-#gun.recoil { animation: recoil .15s ease-out; }
+/* Rendered layers of a 16:9 view, cropped to its lower 60%, so the barrel points at the crosshair. */
+#gun { position: absolute; bottom: 0; left: 50%; height: calc(var(--h) * .6); aspect-ratio: 1600 / 540; transform: translateX(-50%); transform-origin: 65% 100%; pointer-events: none; }
+#gun img, #muzzle { position: absolute; }
+#gun img { inset: 0; width: 100%; height: 100%; }
+#gun.recoil { animation: recoil .16s ease-out; }
+@keyframes recoil { 35% { transform: translate(-49.3%, 4%) rotate(1.6deg) scale(1.03); } }
+#muzzle { left: 53.9%; top: 31.8%; width: 13%; transform: translate(-50%, -50%); opacity: 0; }
+#muzzle.on { opacity: 1; }
 /* 1.5 s, matching CONFIG.reloadMs and the reload sound: tilt, mag out, mag in, rack. */
 #gun.reloading { animation: reload-gun 1.5s ease-in-out; }
 #gun.reloading #mag { animation: reload-mag 1.5s ease-in-out; }
 #gun.reloading #lefthand { animation: reload-hand 1.5s ease-in-out; }
 @keyframes reload-gun {
-  12%, 68% { transform: translate(-32%, 6%) rotate(-16deg); }
-  76% { transform: translate(-32%, 4%) rotate(-4deg); }
-  82% { transform: translate(-32%, 11%) rotate(2deg); }
-  90% { transform: translate(-32%, -2%); }
+  12%, 68% { transform: translate(-50%, 5%) rotate(-11deg); }
+  76% { transform: translate(-50%, 3%) rotate(-3deg); }
+  82% { transform: translate(-49%, 8%) rotate(1deg); }
+  90% { transform: translate(-50%, -1%); }
 }
 @keyframes reload-mag {
-  10% { transform: translate(0, 0); opacity: 1; }
-  30% { transform: translate(10px, 150px); opacity: 0; }
-  34% { transform: translate(-60px, 140px); opacity: 1; }
-  50% { transform: translate(0, 34px); }
+  10% { transform: translate(0, 0); }
+  32% { transform: translate(1%, 45%); opacity: 1; }
+  33% { opacity: 0; }
+  36% { transform: translate(-10%, 45%); opacity: 1; }
+  50% { transform: translate(0, 9%); }
   54%, 100% { transform: translate(0, 0); }
 }
 @keyframes reload-hand {
   10% { transform: translate(0, 0); }
-  30% { transform: translate(-50px, 110px); }
-  50% { transform: translate(18px, 42px); }
-  54% { transform: translate(18px, 8px); }
-  70% { transform: translate(34px, -40px); }
-  80% { transform: translate(34px, -6px); }
+  32% { transform: translate(-7%, 36%); }
+  50% { transform: translate(5%, 13%); }
+  54% { transform: translate(5%, 4%); }
+  70% { transform: translate(7%, -5%); }
+  80% { transform: translate(7%, 1%); }
 }
-@keyframes recoil { 40% { transform: translate(-30%, 7%) rotate(3deg); } }
-#muzzle { opacity: 0; }
-#muzzle.on { opacity: 1; }
 #crosshair { position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px; border: 3px solid #ff2a2a; border-radius: 50%; pointer-events: none; }
 #crosshair i { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ff2a2a; }
 #hitmark { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 64px; color: #fff; text-shadow: 0 0 8px #f00; opacity: 0; pointer-events: none; }
@@ -87,3 +91,21 @@ input, select { font: inherit; font-size: 1.05rem; padding: 10px; border-radius:
 #qr, #scan-video { width: min(80vmin, 420px); height: min(80vmin, 420px); object-fit: cover; image-rendering: pixelated; }
 #hurt { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px #f00; opacity: 0; transition: opacity .2s; pointer-events: none; }
 #hurt.on { opacity: 1; transition: none; }
+#face { position: absolute; left: max(10px, var(--sl)); top: 8px; width: calc(var(--h) * .24); max-width: 110px; aspect-ratio: 1; filter: drop-shadow(0 2px 4px #000a); pointer-events: none; }
+#face svg { width: 100%; height: 100%; overflow: visible; }
+#face[data-face=hurt] { animation: shake .25s linear 2; }
+#face[data-face=streak], #face[data-face=kill] { animation: bounce .45s ease-out 2; }
+@keyframes shake { 25% { transform: translateX(-6px) rotate(-6deg); } 75% { transform: translateX(6px) rotate(6deg); } }
+@keyframes bounce { 40% { transform: translateY(8px) scale(1.12); } }
+#face .float { animation: floatup 1.2s ease-in-out infinite alternate; }
+#face .drip { animation: floatup .8s ease-in infinite reverse; }
+#face .spin { animation: wobble .7s linear infinite alternate; transform-origin: 50px 14px; }
+@keyframes floatup { to { transform: translateY(-6px); } }
+@keyframes wobble { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+#vest { position: absolute; left: 50%; top: 50%; width: 76px; height: 76px; margin: -38px; border-radius: 50%; padding: 7px; pointer-events: none;
+  background: conic-gradient(#b6f23a var(--fill, 0deg), #0006 0); }
+#vest svg { width: 100%; height: 100%; animation: floatup 1s ease-in-out infinite alternate; }
+#vest-arrow { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; font-size: 28px; line-height: 30px; text-align: center; color: #6cc0ff; text-shadow: 0 1px 3px #000; pointer-events: none; }
+#menu button.small { font-size: 1rem; padding: 8px 20px; }
+#card-qr { width: min(60vmin, 360px); height: min(60vmin, 360px); image-rendering: pixelated; }
+#card-save { color: #b6f23a; font-size: 1.1rem; }

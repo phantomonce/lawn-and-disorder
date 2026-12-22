@@ -5,11 +5,19 @@ import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createDetector } from './detector.js';
 import { createBugMode } from './bugmode.js';
 import { createLobby } from './lobby.js';
+import { motion } from './motion.js';
+import { createMood } from './mood.js';
+import { createFace } from './face.js';
+import { createArmor, CARD_TEXT } from './armor.js';
+import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video');
 const bugMode = createBugMode($('bugs'), $('arrow'));
+const armor = createArmor($('vest'), $('vest-arrow'));
+const face = createFace($('face'));
+let mood = createMood(0), downed = 0;
 const modeButtons = ['solo', 'hunt', 'bugs-start'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
@@ -39,6 +47,7 @@ function loadDetector() {
 
 function enterFullscreen() {
   unlockSound();
+  motion.start();
   document.documentElement.requestFullscreen?.()
     .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
   keepAwake();
@@ -78,7 +87,6 @@ async function play() {
   cancelAnimationFrame(rafId);
   if (mode === 'duel') keepAwake(); else enterFullscreen();
   // Also before any await, for the same reason as full screen.
-  if (mode === 'bugs') bugMode.start();
   $('game').hidden = false;
   $('menu').hidden = true;
   try {
@@ -101,14 +109,19 @@ async function play() {
   player = mode === 'duel' ? match.player : R.createPlayer(performance.now());
   lastFrame = performance.now();
   running = true;
+  mood = createMood(performance.now());
+  downed = match?.other?.downs ?? 0;
+  if (mode === 'duel') armor.start(performance.now(), match.cards);
+  else if (mode === 'solo') armor.start(performance.now(), $('cards').checked);
   rafId = requestAnimationFrame(frame);
   if (mode === 'bugs') setTimeout(() => {
-    if (running && mode === 'bugs' && !bugMode.hasMotion()) $('info').textContent = 'No motion data. Bug Hunt needs a motion sensor and motion access allowed.';
+    if (running && mode === 'bugs' && !motion.angles()) $('info').textContent = 'No motion data. Bug Hunt needs a motion sensor and motion access allowed.';
   }, 2500);
 }
 
 function quit() {
   bugMode.stop();
+  armor.stop();
   $('info').textContent = '';
   runId += 1;
   running = false;
@@ -127,7 +140,7 @@ const lobby = createLobby({
   release,
   startMatch(m) { match = m; mode = 'duel'; play(); },
   endMatch() { quit(); match = null; },
-  damaged() { flash('hurt', 300); navigator.vibrate?.(120); },
+  damaged() { mood.on('hurt', performance.now()); flash('hurt', 300); navigator.vibrate?.(120); },
 });
 
 async function restartCamera() {
@@ -160,9 +173,13 @@ function flash(id, ms = 150) {
   el.timer = setTimeout(() => el.classList.remove('on'), ms);
 }
 
+function reload(now) {
+  if (R.startReload(player, now)) { sounds.reload(); mood.on('action', now); }
+}
+
 function shoot(now) {
   if (!R.tryFire(player, now)) {
-    if (!player.downUntil && player.ammo === 0 && R.startReload(player, now)) sounds.reload();
+    if (!player.downUntil && player.ammo === 0) reload(now);
     return;
   }
   sounds.shot();
@@ -172,6 +189,9 @@ function shoot(now) {
   flash('muzzle', 60);
   const target = mode === 'bugs' ? bugMode.shoot(now) : aim(now)?.label;
   if (target) {
+    mood.on('hit', now);
+    // In these modes one shot is a kill; in a duel it is when the friend goes down.
+    if (mode === 'hunt' || mode === 'bugs') mood.on('kill', now);
     if (mode === 'duel') match.shootOther();
     if (mode === 'hunt' || mode === 'bugs') {
       hits += 1;
@@ -180,6 +200,8 @@ function shoot(now) {
     sounds.hit();
     flash('hitmark');
     navigator.vibrate?.(40);
+  } else {
+    mood.on('miss', now);
   }
 }
 
@@ -192,7 +214,13 @@ function frame(now) {
   rafId = requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
+  const medkits = player.medkits;
   R.tick(player, now, dt);
+  if (player.medkits < medkits) mood.on('medkit', now);
+  const took = armor.update({ now, wanted: !player.downUntil && player.armor < CONFIG.armorMax, video,
+    portrait: isPortrait(), width: $('hud').clientWidth, height: $('hud').clientHeight });
+  if (took) { R.addArmor(player, CONFIG.pickupArmor); sounds.armor(); mood.on('armor', now); }
+  if (mode === 'duel' && (match.other?.downs ?? 0) > downed) { downed = match.other.downs; mood.on('kill', now); }
   if (mode === 'duel') {
     const quiet = match.silentFor(now);
     if (quiet) $('info').textContent = `Waiting for ${match.other?.name ?? 'your friend'}… ${quiet} s`;
@@ -220,7 +248,7 @@ function frame(now) {
   }
   if (mode === 'bugs') bugMode.update(now, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
   // A slow sensor may start after the warning was shown.
-  if (bugMode.hasMotion() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
+  if (motion.angles() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
   if (firing) shoot(now);
   render(now);
 }
@@ -235,6 +263,7 @@ function render(now) {
   $('gun').classList.toggle('reloading', !!player.reloadUntil);
   const healing = player.medkitUntil ? 1 - (player.medkitUntil - now) / CONFIG.medkitMs : 0;
   $('medkit').style.setProperty('--progress', `${healing * 100}%`);
+  face.draw(mood.pick(now, { health: player.health, down: !!player.downUntil, reloading: !!player.reloadUntil, healing: !!player.medkitUntil }), player.health);
   $('down').hidden = !player.downUntil;
   if (player.downUntil) $('down').textContent = `Down · ${Math.ceil((player.downUntil - now) / 1000)}`;
 }
@@ -246,12 +275,21 @@ function hold(id, onDown, onUp) {
 }
 
 hold('fire', () => { if (!running) return; unlockSound(); firing = true; shoot(performance.now()); }, () => { firing = false; unlockSound(); });
-hold('reload', () => { if (!running) return; unlockSound(); if (R.startReload(player, performance.now())) sounds.reload(); });
-hold('medkit', () => { if (!running) return; unlockSound(); R.startMedkit(player, performance.now()); });
+hold('reload', () => { if (!running) return; unlockSound(); reload(performance.now()); });
+hold('medkit', () => { if (!running) return; unlockSound(); if (R.startMedkit(player, performance.now())) mood.on('action', performance.now()); });
 $('solo').addEventListener('click', () => choose('solo'));
 $('hunt').addEventListener('click', () => choose('hunt'));
 $('bugs-start').addEventListener('click', () => choose('bugs'));
 // Leaving a duel also leaves the room.
+$('show-card').addEventListener('click', () => {
+  drawQR($('card-qr'), CARD_TEXT, 24);
+  $('card-save').href = $('card-qr').toDataURL();
+  $('menu').hidden = true;
+  $('card').hidden = false;
+});
+$('card-close').addEventListener('click', () => { $('card').hidden = true; $('menu').hidden = false; });
+$('cards').checked = localStorage.getItem('cards') === '1';
+$('cards').addEventListener('change', () => localStorage.setItem('cards', $('cards').checked ? '1' : '0'));
 $('quit').addEventListener('click', () => { if (mode === 'duel') { quit(); match = null; lobby.leave(); } else quit(); });
 $('testinfo').addEventListener('change', () => { $('info').textContent = ''; });
 document.addEventListener('contextmenu', e => e.preventDefault());
