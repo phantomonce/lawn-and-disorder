@@ -4,6 +4,7 @@ import { targetsFor, freshHit } from './targeting.js';
 import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createDetector } from './detector.js';
 import { createBugMode } from './bugmode.js';
+import { createLobby } from './lobby.js';
 import { sounds, unlockSound } from './sound.js';
 
 const $ = id => document.getElementById(id);
@@ -13,17 +14,34 @@ const modeButtons = ['solo', 'hunt', 'bugs-start'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
 let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false;
-let mode = 'solo', hits = 0;
+let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
 
 const isPortrait = () => innerHeight > innerWidth;
 
 async function keepAwake() {
+  if (wakeLock && !wakeLock.released) return;
   wakeLock = await navigator.wakeLock?.request('screen').catch(() => null);
 }
 
 function release() {
   wakeLock?.release().catch(() => {});
   wakeLock = null;
+}
+
+function loadDetector() {
+  loading ??= createDetector().then(d => { detector = d; registerWorker(); }, e => {
+    loading = null;
+    console.error(e);
+    throw new Error(e?.message || 'Could not load the person detector. Check your connection and try again.');
+  });
+  return loading;
+}
+
+function enterFullscreen() {
+  unlockSound();
+  document.documentElement.requestFullscreen?.()
+    .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+  keepAwake();
 }
 
 // Step 1: download the detector. Step 2 (play) runs straight from a tap,
@@ -35,13 +53,11 @@ async function load() {
   keepAwake();
   try {
     status.textContent = 'Loading person detector (first time can take a while)…';
-    detector ??= await createDetector();
+    await loadDetector();
     status.textContent = 'Ready. Choose a mode.';
-    registerWorker();
   } catch (e) {
-    console.error(e);
     release();
-    status.textContent = e?.message || 'Could not load the person detector. Check your connection and try again.';
+    status.textContent = e.message;
   }
   setBusy(false);
 }
@@ -55,33 +71,37 @@ async function choose(chosen) {
 async function play() {
   const status = $('status');
   setBusy(true);
-  unlockSound();
   hits = 0;
   $('score').textContent = '';
   passes = [];
-  document.documentElement.requestFullscreen?.()
-    .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+  const run = ++runId;
+  cancelAnimationFrame(rafId);
+  if (mode === 'duel') keepAwake(); else enterFullscreen();
   // Also before any await, for the same reason as full screen.
   if (mode === 'bugs') bugMode.start();
-  keepAwake();
   $('game').hidden = false;
   $('menu').hidden = true;
   try {
     status.textContent = 'Opening camera…';
     await startCamera(video, restartCamera);
+    // The player left, or the match ended, while the camera was opening.
+    if (run !== runId) { if ($('game').hidden) stopCamera(video); return; }
   } catch (e) {
     console.error(e);
+    if (run !== runId) return;
     quit();
+    if (mode === 'duel') { match = null; lobby.leave(); }
     status.textContent = e.message;
     setBusy(false);
     return;
   }
   status.textContent = 'Ready.';
   setBusy(false);
-  player = R.createPlayer(performance.now());
+  // In a duel the match owns the player, so hits from the other phone land on it.
+  player = mode === 'duel' ? match.player : R.createPlayer(performance.now());
   lastFrame = performance.now();
   running = true;
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
   if (mode === 'bugs') setTimeout(() => {
     if (running && mode === 'bugs' && !bugMode.hasMotion()) $('info').textContent = 'No motion data. Bug Hunt needs a motion sensor and motion access allowed.';
   }, 2500);
@@ -90,13 +110,25 @@ async function play() {
 function quit() {
   bugMode.stop();
   $('info').textContent = '';
+  runId += 1;
   running = false;
   firing = false;
   stopCamera(video);
-  release();
+  // A duel goes back to its room, which must stay awake.
+  if (mode !== 'duel') release();
   $('game').hidden = true;
-  $('menu').hidden = false;
+  $('menu').hidden = mode === 'duel';
 }
+
+const lobby = createLobby({
+  loadDetector,
+  enterFullscreen,
+  keepAwake,
+  release,
+  startMatch(m) { match = m; mode = 'duel'; play(); },
+  endMatch() { quit(); match = null; },
+  damaged() { flash('hurt', 300); navigator.vibrate?.(120); },
+});
 
 async function restartCamera() {
   if (!running || document.hidden || restarting) return;
@@ -140,7 +172,8 @@ function shoot(now) {
   flash('muzzle', 60);
   const target = mode === 'bugs' ? bugMode.shoot(now) : aim(now)?.label;
   if (target) {
-    if (mode !== 'solo') {
+    if (mode === 'duel') match.shootOther();
+    if (mode === 'hunt' || mode === 'bugs') {
       hits += 1;
       $('score').textContent = `${target.toUpperCase()} · hits ${hits}`;
     }
@@ -156,10 +189,15 @@ const aim = now => freshHit(passes, now, CONFIG.detectMaxAgeMs, mode === 'hunt' 
 function frame(now) {
   if (!running) return;
   // Booked first, so an error further down cannot freeze the game.
-  requestAnimationFrame(frame);
+  rafId = requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   R.tick(player, now, dt);
+  if (mode === 'duel') {
+    const quiet = match.silentFor(now);
+    if (quiet) $('info').textContent = `Waiting for ${match.other?.name ?? 'your friend'}… ${quiet} s`;
+    else if ($('info').textContent.startsWith('Waiting for')) $('info').textContent = '';
+  }
 
   if (mode !== 'bugs' && detector && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) {
     const t0 = performance.now();
@@ -213,7 +251,8 @@ hold('medkit', () => { if (!running) return; unlockSound(); R.startMedkit(player
 $('solo').addEventListener('click', () => choose('solo'));
 $('hunt').addEventListener('click', () => choose('hunt'));
 $('bugs-start').addEventListener('click', () => choose('bugs'));
-$('quit').addEventListener('click', quit);
+// Leaving a duel also leaves the room.
+$('quit').addEventListener('click', () => { if (mode === 'duel') { quit(); match = null; lobby.leave(); } else quit(); });
 $('testinfo').addEventListener('change', () => { $('info').textContent = ''; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -221,7 +260,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   firing = false;
   if (document.hidden) return;
-  if (running || $('solo').disabled) keepAwake();
+  if (running || $('solo').disabled || $('menu').hidden) keepAwake();
   if (!running) return;
   video.play().catch(() => {});
   // iPhone can leave the track muted for a moment; give it a second before reopening.

@@ -5,6 +5,9 @@ const CACHE = 'lad-v1';
 const BIG = /\/(vendor|models)\//;
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
   'src/main.js', 'src/config.js', 'src/rules.js', 'src/targeting.js', 'src/camera.js', 'src/detector.js', 'src/sound.js', 'src/bugs.js', 'src/bugmode.js',
+  'src/lobby.js', 'src/match.js', 'src/qr.js', 'src/firebase-config.js', 'src/net/code.js', 'src/net/peer.js', 'src/net/firebase.js', 'src/net/offline.js',
+  'vendor/net/peerjs.min.js', 'vendor/net/qrcode.mjs', 'vendor/net/jsQR.js',
+  'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-database.js',
   'vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js',
   'vendor/mediapipe/wasm/vision_wasm_internal.wasm', 'models/efficientdet_lite0.tflite'];
 

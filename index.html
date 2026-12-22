@@ -15,13 +15,46 @@
 <main id="menu">
   <h1>Lawn &amp; Disorder</h1>
   <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
+  <section id="friend">
+    <h2>Play a friend</h2>
+    <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname">
+    <select id="connection" aria-label="Connection type">
+      <option value="direct">Direct (internet)</option>
+      <option value="firebase">Firebase (internet)</option>
+      <option value="offline">Offline (same hotspot or Wi-Fi)</option>
+    </select>
+    <div class="row">
+      <button id="create">Create room</button>
+      <input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
+      <button id="join">Join</button>
+    </div>
+  </section>
+  <h2>On your own</h2>
   <button id="solo">Solo test</button>
   <button id="hunt">Hunting</button>
   <button id="bugs-start">Bug Hunt</button>
   <label><input type="checkbox" id="testinfo"> Show detection test info</label>
   <p id="status" role="status"></p>
-  <p class="note">Install: Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.<br>Matches with friends come in the next update.</p>
+  <p class="note">Install: Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.</p>
 </main>
+<section id="lobby" class="screen" hidden>
+  <h2 id="room-code"></h2>
+  <ul id="players"></ul>
+  <div id="pairing" hidden>
+    <canvas id="qr" hidden></canvas>
+    <video id="scan-video" playsinline muted autoplay hidden></video>
+    <button id="scan-next">Scan friend's code</button>
+  </div>
+  <p id="lobby-status" role="status"></p>
+  <button id="ready" hidden>Ready</button>
+  <button id="lobby-leave" class="quiet">Leave</button>
+</section>
+<section id="results" class="screen" hidden>
+  <h2 id="result-title"></h2>
+  <p id="result-score"></p>
+  <button id="again">Back to room</button>
+  <button id="results-leave" class="quiet">Main menu</button>
+</section>
 <div id="game" hidden>
   <video id="video" playsinline muted autoplay></video>
   <div id="hud">
@@ -43,6 +76,7 @@
       <path d="M222 216q34-26 70-10l10 30q-18 30-56 26-30-12-24-46z" fill="#d29b74"/>
       <path d="M222 220q-18 6-16 22l26 6M230 244q-14 8-10 22l26 0" stroke="#b9835f" stroke-width="13" fill="none" stroke-linecap="round"/>
     </svg>
+    <div id="hurt"></div>
     <div id="crosshair"><i></i></div>
     <div id="hitmark">✕</div>
     <div id="down" hidden></div>

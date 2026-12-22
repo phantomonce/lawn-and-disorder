@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        "host": { ".write": "auth != null", ".validate": "newData.isBoolean()" },
+        "msgs": {
+          "$msg": {
+            ".write": "auth != null",
+            ".validate": "newData.isString() && newData.val().length < 1000"
+          }
+        }
+      }
+    }
+  }
+}

@@ -97,6 +97,9 @@ Drawn flies, mosquitoes, wasps and beetles stay around the player, placed by the
 - Firebase uses Anonymous Auth (free, no login screen) with database rules; the owner enables both during setup. Phones clean up old rooms.
 - Players join by typing the room code (this works inside the installed iPhone app).
 
+## Stage 2 (two players)
+A duel for exactly two, any detected person counts. Both tap Ready, 5 minutes, most downs wins. Modes, teams and 3 to 6 players arrive with the colour scan.
+
 ## Testing
 - Automated tests for rules (damage, healing, ammo, down, scoring) and colour matching.
 - Browser tests with a fake camera feed and two players connected, using a local PeerJS server and the Firebase emulator; live services are checked on phones.

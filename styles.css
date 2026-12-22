@@ -72,3 +72,18 @@ h1 { font-size: 2rem; color: #b6f23a; margin-top: auto; }
 .bug .wings { fill: #dff; opacity: .65; animation: buzz .08s linear infinite alternate; transform-origin: 50px 45px; }
 @keyframes buzz { to { transform: scaleY(.45); } }
 #arrow { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; font-size: 28px; line-height: 30px; text-align: center; color: #b6f23a; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.screen { height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 12px; padding: 20px; text-align: center; }
+h2 { font-size: 1.15rem; }
+#friend { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+input, select { font: inherit; font-size: 1.05rem; padding: 10px; border-radius: 10px; border: 1px solid #6a7; background: #fff; color: #14210f; user-select: text; -webkit-user-select: text; }
+#code { width: 6.5em; text-align: center; text-transform: uppercase; letter-spacing: .15em; }
+.screen button, #friend button { font: inherit; font-size: 1.1rem; font-weight: 700; padding: 12px 28px; border: 0; border-radius: 12px; background: #b6f23a; color: #14210f; }
+.screen button:disabled { opacity: .5; }
+.screen button.quiet { background: #ffffff2a; color: #fff; }
+#players { list-style: none; font-size: 1.2rem; }
+#lobby-status, #result-score { max-width: 30rem; color: #ffd34d; }
+#pairing { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#qr, #scan-video { width: min(80vmin, 420px); height: min(80vmin, 420px); object-fit: cover; image-rendering: pixelated; }
+#hurt { position: absolute; inset: 0; box-shadow: inset 0 0 90px 30px #f00; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#hurt.on { opacity: 1; transition: none; }
