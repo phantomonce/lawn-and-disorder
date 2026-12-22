@@ -68,6 +68,8 @@ Teammate heal works in team and co-op modes only.
 ### Co-op mode
 Computer-drawn drones appear around you (placed using the phone's motion sensors), fly closer and shoot you. You turn to find them and shoot them. Waves get harder. The team shares the wave progress and kill count, and can heal each other. The game ends when everyone is down at once or after 5 minutes.
 
+Built: solo ("Drone defence") and two players; 3 or more waits for the colour scan. Wave 1 ends after 4 team kills, each later wave needs 2 more. A drone takes 40 damage. Teammate heal: hold the medkit button with the crosshair on your friend for 3 s (+30, costs one medkit, revives a downed friend with 30).
+
 **Limit:** each phone places its own drones. Two players cannot see the same drone in the same real spot. (A web app cannot reliably share positions between phones.)
 
 ### Hunting mode (added after the first phone test)
@@ -115,6 +117,9 @@ A duel for exactly two, any detected person counts. Both tap Ready, 5 minutes, m
 2. Two players over PeerJS, then Firebase.
 3. Colours and teams for 3+, then free-for-all.
 4. Co-op drones.
+
+## Menu, operator and loadout (added after the second phone test)
+Tabs: Play, Loadout, Operator, Setup, styled on the owner's tactical-shooter references (dark, red accent). Operator: male or female, three looks each, six skin tones; the face, hands and 3D figure all follow it. Loadout: carbine, SMG, marksman, shotgun; sight, fore grip, magazine, muzzle (no silencers), finish. Modes start on one tap.
 
 ## Left to the builder
 Visual style, sounds, menu layout, file names, message format.

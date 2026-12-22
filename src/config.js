@@ -1,6 +1,6 @@
 export const CONFIG = {
   health: 100, armorMax: 100,
-  medkits: 3, medkitHeal: 50, medkitMs: 3000,
+  medkits: 3, medkitHeal: 50, teamHeal: 30, teamHealGapMs: 600, medkitMs: 3000,
   regenDelayMs: 8000, regenPerSec: 2,
   downMs: 10000,
   detectIntervalMs: 80, detectZooms: [0.75, 0.35], detectScore: 0.35, personScore: 0.45, detectMaxAgeMs: 450,

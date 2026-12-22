@@ -213,6 +213,8 @@ h1 b { display: block; background: var(--red); color: #fff; font-size: .85rem; p
 @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
 
 .screen { background: #0a0a0ce6; }
+.screen button { border-radius: 0; background: var(--red); color: #fff; font-family: inherit; }
+.screen button.quiet { background: #ffffff14; color: var(--bone); }
 #lobby h2, #results h2 { font-size: 1.8rem; }
 #hud button, #down, #score, #info { font-family: Chakra, system-ui, sans-serif; }
 
@@ -226,3 +228,16 @@ h1 b { display: block; background: var(--red); color: #fff; font-size: .85rem; p
   #loadout-weapons, #loadout-options { overflow: visible; }
   #tab-loadout .bench { order: -1; }
 }
+
+/* ---- co-op ---- */
+.drone { position: absolute; left: 50%; top: 50%; aspect-ratio: 100 / 70; pointer-events: none; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px #fff8); }
+.drone svg { width: 100%; height: 100%; }
+.drone .rotor { animation: buzz .08s linear infinite alternate; transform-origin: 50px 35px; }
+.drone.charging { filter: drop-shadow(0 0 10px #ff2a1a); }
+.drone.charging .eye { fill: #fff2a0; animation: pulse .18s linear infinite alternate; }
+@keyframes pulse { to { fill: #ff2a1a; } }
+#buddy { position: absolute; left: max(14px, env(safe-area-inset-left)); top: 12px; font: 700 .85rem Chakra, monospace; background: #0008; border-left: 3px solid var(--red); padding: 4px 10px; pointer-events: none; }
+#buddy.down { color: #ffd34d; border-color: #ffd34d; }
+#game-type button { padding: 7px; font-size: .75rem; }
+.modes { gap: 6px; }
+#menu button.mode { padding-top: 7px; padding-bottom: 7px; }

@@ -7,11 +7,13 @@ import { hostOffline, joinOffline } from './net/offline.js';
 import { drawQR, scanQR } from './qr.js';
 import { startCamera, stopCamera } from './camera.js';
 import { gunStats, loadLoadout } from './loadout.js';
+import { waveFor } from './drones.js';
 
 const $ = id => document.getElementById(id);
 
 // app: { loadDetector(), enterFullscreen(), keepAwake(), release(), startMatch(match), endMatch(), damaged() }
 export function createLobby(app) {
+  let gameType = localStorage.getItem('type') === 'coop' ? 'coop' : 'duel';
   let match = null, offline = false, net = null, timer = null, attempt = 0, detectorOK = false, detectorError = '', linkLost = false, pending = null;
   const scanVideo = $('scan-video');
   const status = text => { $('lobby-status').textContent = text; };
@@ -34,20 +36,24 @@ export function createLobby(app) {
     $('ready').disabled = !detectorError && (match.me.ready || !detectorOK);
     $('ready').textContent = detectorError ? 'Retry download' : !detectorOK ? 'Loading…' : match.me.ready ? 'Waiting for your friend…' : 'Ready';
     if (detectorError) status(detectorError);
-    else if (match.other && match.phase === 'lobby') { $('pairing').hidden = true; status('Connected. Tap Ready.'); }
+    else if (match.other && match.phase === 'lobby') { $('pairing').hidden = true; status(`Connected · ${match.mode === 'coop' ? 'Co-op' : 'Duel'}. Tap Ready.`); }
     else if (!match.other && net) status(offline ? 'Your friend left. Tap Leave and pair again.' : 'Waiting for your friend to join…');
   }
 
   function onEvent(event) {
     if (event === 'start') { show(null); app.startMatch(match); }
     if (event === 'damaged') app.damaged();
+    if (event === 'healed') app.healed();
     if (event === 'full') { leave(); $('status').textContent = 'That room already has two players.'; }
     if (event === 'end') {
       app.endMatch();
-      const r = match.result;
-      $('result-title').textContent = r.reason !== 'time' ? (r.reason === 'left' ? 'Your friend left' : 'Connection lost')
+      const r = match.result, coop = match.mode === 'coop';
+      $('result-title').textContent = r.reason === 'left' ? 'Your friend left' : r.reason === 'lost' ? 'Connection lost'
+        : coop ? (r.reason === 'wiped' ? 'Squad wiped' : 'You held out!')
         : r.scored > r.conceded ? 'You win!' : r.scored < r.conceded ? 'You lose' : 'Draw';
-      $('result-score').textContent = `You downed ${r.opponent || 'your friend'} ${r.scored} × · you were downed ${r.conceded} ×`;
+      $('result-score').textContent = coop
+        ? `Wave ${waveFor(r.kills + r.theirKills).wave} · drones destroyed: you ${r.kills}, ${r.opponent || 'your friend'} ${r.theirKills}`
+        : `You downed ${r.opponent || 'your friend'} ${r.scored} × · you were downed ${r.conceded} ×`;
       show('results');
     }
   }
@@ -63,7 +69,7 @@ export function createLobby(app) {
     // Kept for the tab, so a reload is recognised as the same player.
     const id = sessionStorage.getItem('player') || playerId();
     sessionStorage.setItem('player', id);
-    match = createMatch({ id, name, isHost, cards: $('cards').checked, gun: gunStats(loadLoadout()), now: performance.now(), send, onChange: render, onEvent });
+    match = createMatch({ id, name, isHost, cards: $('cards').checked, mode: gameType, gun: gunStats(loadLoadout()), now: performance.now(), send, onChange: render, onEvent });
     clearInterval(timer);
     timer = setInterval(() => match?.tick(performance.now()), 250);
   }
@@ -171,6 +177,14 @@ export function createLobby(app) {
   if (firebaseReady()) $('connection').value = 'firebase';
   else firebaseOption.textContent += ' (not set up yet)';
   $('connection').addEventListener('change', () => { $('code').hidden = $('connection').value === 'offline'; });
+  function pickType(type) {
+    gameType = type;
+    localStorage.setItem('type', type);
+    for (const b of $('game-type').children) b.classList.toggle('on', b.dataset.type === type);
+    $('cta-type').textContent = type === 'coop' ? '2 players · Co-op' : '1 v 1 · Duel';
+  }
+  for (const b of $('game-type').children) b.addEventListener('click', () => pickType(b.dataset.type));
+  pickType(gameType);
   $('create').addEventListener('click', () => open(true));
   $('join').addEventListener('click', () => open(false));
   $('lobby-leave').addEventListener('click', leave);

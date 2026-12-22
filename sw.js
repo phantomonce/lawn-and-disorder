@@ -6,7 +6,7 @@ const BIG = /\/(vendor|models)\//;
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
   'src/main.js', 'src/config.js', 'src/rules.js', 'src/targeting.js', 'src/camera.js', 'src/detector.js', 'src/sound.js', 'src/bugs.js', 'src/bugmode.js',
   'src/lobby.js', 'src/motion.js', 'src/pickup.js', 'src/armor.js', 'src/mood.js', 'src/face.js',
-  'src/loadout.js', 'src/menu.js', 'src/viewmodel.js', 'src/viewmodel3d.js', 'src/operator3d.js',
+  'src/loadout.js', 'src/menu.js', 'src/viewmodel.js', 'src/viewmodel3d.js', 'src/operator3d.js', 'src/drones.js', 'src/dronemode.js',
   'vendor/three/three.module.js', 'vendor/three/RoundedBoxGeometry.js', 'vendor/three/RoomEnvironment.js',
   'vendor/fonts/chakra-petch-latin-500-normal.woff2', 'vendor/fonts/chakra-petch-latin-700-normal.woff2',
   'vendor/fonts/archivo-latin-500-normal.woff2', 'vendor/fonts/archivo-latin-800-normal.woff2', 'src/match.js', 'src/qr.js', 'src/firebase-config.js', 'src/net/code.js', 'src/net/peer.js', 'src/net/firebase.js', 'src/net/offline.js',

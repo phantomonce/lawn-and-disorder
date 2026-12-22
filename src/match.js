@@ -1,4 +1,4 @@
-// A two-player duel: lobby, hits, scores and timing. No browser code; the
+// A two-player duel or co-op game: lobby, hits, scores and timing. No browser code; the
 // connection is anything with send(object).
 //
 // Messages get lost and phones sleep, so nothing important is sent only once:
@@ -7,10 +7,11 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
 
-export function createMatch({ id, name, isHost, cards = false, gun, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
-  const me = { id, name, ready: false, downs: 0 };
+export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gun, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
+  const me = { id, name, ready: false, downs: 0, kills: 0, heals: 0 };
+  let time = now, wasDown = false;
   const m = {
-    me, other: null, cards, phase: 'lobby', round: 0, player: R.createPlayer(now, gun), endsAt: 0, result: null,
+    me, other: null, cards, mode, phase: 'lobby', round: 0, player: R.createPlayer(now, gun), endsAt: 0, result: null,
     lastHeard: 0, lastPing: 0,
   };
   const out = msg => send({ ...msg, from: id });
@@ -18,6 +19,9 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
   const beat = (type = 'beat') => out({
     type, name: me.name, phase: m.phase, round: m.round, ready: me.ready,
     downs: me.downs, health: m.player.health, cards: m.cards, msLeft: msLeft(), yourDowns: m.other?.downs ?? 0,
+    mode: m.mode, kills: me.kills, yourKills: m.other?.kills ?? 0, heals: me.heals, reason: m.result?.reason,
+    // Time left rather than a yes or no, so old news runs out by itself.
+    downLeft: m.player.downUntil ? Math.max(0, m.player.downUntil - time) : 0,
   });
 
   function begin(t, round, left) {
@@ -26,16 +30,17 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
     m.player = R.createPlayer(t, gun);
     m.endsAt = clock() + left;
     m.result = null;
-    me.downs = 0;
+    me.downs = me.kills = me.heals = 0;
+    wasDown = false;
     me.ready = false;
-    if (m.other) { m.other.downs = 0; m.other.ready = false; }
+    if (m.other) Object.assign(m.other, { downs: 0, kills: 0, heals: 0, down: false, downUntil: 0, ready: false });
     onEvent('start');
   }
 
   function finish(reason) {
     if (m.phase !== 'playing') return;
     m.phase = 'over';
-    m.result = { reason, scored: m.other?.downs ?? 0, conceded: me.downs, opponent: m.other?.name ?? '' };
+    m.result = { reason, scored: m.other?.downs ?? 0, conceded: me.downs, opponent: m.other?.name ?? '', kills: me.kills, theirKills: m.other?.kills ?? 0 };
     me.ready = false;
     if (m.other) m.other.ready = false;
     onEvent('end');
@@ -47,8 +52,25 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
     beat();
   }
 
+  // Co-op is lost when both are down at once; the host makes the call.
+  function checkWipe() {
+    if (isHost && m.mode === 'coop' && m.phase === 'playing' && m.player.downUntil > time && m.other?.downUntil > time) {
+      finish('wiped');
+      beat();
+    }
+  }
+
+  function hurt(amount, t) {
+    time = t;
+    if (m.phase !== 'playing' || m.player.downUntil) return;
+    R.applyDamage(m.player, amount, t);
+    if (m.player.downUntil) me.downs += 1;
+    beat();
+    onEvent('damaged');
+  }
+
   function meet(msg, t) {
-    m.other = { id: msg.from, name: String(msg.name).slice(0, 16), ready: false, downs: msg.downs || 0 };
+    m.other = { id: msg.from, name: String(msg.name).slice(0, 16), ready: false, downs: msg.downs || 0, kills: msg.kills || 0, heals: msg.heals || 0, down: false, downUntil: 0 };
     m.lastHeard = t;
   }
 
@@ -56,19 +78,30 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
   function reconcile(msg, t) {
     m.other.health = msg.health;
     if (!isHost) {
-      m.cards = !!msg.cards;   // the host's choice applies to the match
+      m.cards = !!msg.cards;   // the host's choices apply to the match
+      m.mode = msg.mode === 'coop' ? 'coop' : 'duel';
       if (msg.phase === 'playing' && (msg.round > m.round || (msg.round === m.round && m.phase === 'lobby'))) {
         finish('time');
         begin(t, msg.round, msg.msLeft);
         me.downs = msg.yourDowns || 0;   // kept by the host if we dropped and came back
+        me.kills = msg.yourKills || 0;
       } else if (msg.phase === 'playing' && msg.round === m.round && m.phase === 'playing') {
         m.endsAt = clock() + msg.msLeft;
       }
       if (msg.phase !== 'playing' && msg.round > m.round) m.round = msg.round;
     }
     if (msg.round === m.round) {
-      if (msg.phase !== 'lobby') m.other.downs = msg.downs;
-      if (msg.phase === 'over') finish('time');
+      if (msg.phase !== 'lobby') { m.other.downs = msg.downs; m.other.kills = msg.kills || 0; }
+      m.other.downUntil = msg.phase === 'playing' && msg.downLeft > 0 ? t + msg.downLeft : 0;
+      m.other.down = m.other.downUntil > t;
+      // Heals are counted, not sent once, so a lost message cannot swallow a medkit.
+      if (m.mode === 'coop' && m.phase === 'playing' && msg.heals > m.other.heals) {
+        for (; m.other.heals < msg.heals; m.other.heals++) R.teamHeal(m.player, t);
+        beat();
+        onEvent('healed');
+      }
+      if (msg.phase === 'over') finish(msg.reason === 'wiped' || msg.reason === 'lost' ? msg.reason : 'time');
+      checkWipe();
     }
     m.other.ready = msg.ready && msg.round === m.round && msg.phase !== 'playing' && m.phase !== 'playing';
     maybeStart(t);
@@ -87,11 +120,28 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
 
     // Target was under the crosshair when we fired.
     shootOther() {
-      if (m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: m.player.gun.damage });
+      if (m.mode === 'duel' && m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: m.player.gun.damage });
+    },
+
+    // Co-op: a drone destroyed, a drone hit on us, a medkit for the friend.
+    addKill() {
+      if (m.phase !== 'playing') return;
+      me.kills += 1;
+      beat();
+    },
+    hurt(amount, t) {
+      hurt(amount, t);
+      checkWipe();
+    },
+    healOther() {
+      if (m.mode !== 'coop' || m.phase !== 'playing' || !m.other) return;
+      me.heals += 1;
+      beat();
     },
 
     receive(msg, t) {
       if (!msg || msg.from === id) return;
+      time = t;
       if (msg.type === 'full') {
         if (msg.to === id) onEvent('full');
         return;
@@ -106,23 +156,19 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
         // A friend who reloaded comes back with a new id once the old one has gone quiet.
         const silent = t - m.lastHeard;
         if (silent > CONFIG.replaceMs || (silent > 2000 && String(msg.name).slice(0, 16) === m.other.name)) {
-          const { downs } = m.other;
+          const { downs, kills } = m.other;
           meet(msg, t);
-          m.other.downs = downs;
+          Object.assign(m.other, { downs, kills });
         } else {
           out({ type: 'full', to: msg.from });
           return;
         }
       }
       m.lastHeard = t;
-      if (msg.type === 'hello') beat();
+      if (msg.type === 'hello') { Object.assign(m.other, { down: false, downUntil: 0 }); beat(); }
       if (introduces) reconcile(msg, t);
-      if (msg.type === 'hit' && msg.to === id && msg.round === m.round && m.phase === 'playing' && !m.player.downUntil) {
-        R.applyDamage(m.player, msg.dmg, t);
-        if (m.player.downUntil) me.downs += 1;
-        beat();
-        onEvent('damaged');
-      }
+      const forUs = msg.to === id && msg.round === m.round && m.phase === 'playing';
+      if (forUs && msg.type === 'hit' && m.mode === 'duel') hurt(msg.dmg, t);
       if (msg.type === 'bye') {
         finish('left');
         m.other = null;
@@ -132,6 +178,10 @@ export function createMatch({ id, name, isHost, cards = false, gun, now, send, c
 
     // Call a few times a second.
     tick(t) {
+      time = t;
+      if (m.other?.down && t >= m.other.downUntil) m.other.down = false;
+      if (wasDown && !m.player.downUntil && m.other) beat();   // say at once that we are back up
+      wasDown = !!m.player.downUntil;
       if (t - m.lastPing >= CONFIG.pingMs) {
         m.lastPing = t;
         if (m.other) beat();

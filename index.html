@@ -34,10 +34,11 @@
 
   <div class="tab" id="tab-play">
     <section class="modes">
-      <h2>Solo ops <small>03 modes</small></h2>
+      <h2>Solo ops <small>04 modes</small></h2>
       <button id="solo" class="mode" data-n="01"><b>Target practice</b><span>Test your aim on people</span></button>
       <button id="hunt" class="mode" data-n="02"><b>Hunting</b><span>Sheep, birds, dogs and more</span></button>
       <button id="bugs-start" class="mode" data-n="03"><b>Bug hunt</b><span>Swat the swarm around you</span></button>
+      <button id="drones" class="mode" data-n="04"><b>Drone defence</b><span>Hold off waves for 5 minutes</span></button>
     </section>
     <section class="stage" id="stage-play">
       <div class="plate">
@@ -57,7 +58,11 @@
         <input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
         <button id="join">Join</button>
       </div>
-      <button id="create" class="cta"><small>1 v 1 · Duel</small>Create match</button>
+      <div class="row" id="game-type">
+        <button data-type="duel">Duel</button>
+        <button data-type="coop">Co-op</button>
+      </div>
+      <button id="create" class="cta"><small id="cta-type">1 v 1 · Duel</small>Create match</button>
     </section>
   </div>
 
@@ -93,6 +98,11 @@
   </div>
   <p id="status" role="status"></p>
 </main>
+<section id="solo-results" class="screen" hidden>
+  <h2 id="solo-title"></h2>
+  <p id="solo-score"></p>
+  <div class="row"><button id="solo-again">Play again</button><button id="solo-leave">Menu</button></div>
+</section>
 <div id="loading" hidden>
   <p class="big">DEPLOYING</p>
   <p class="brand">LAWN <em>&amp;</em> DISORDER</p>
@@ -128,6 +138,7 @@
   <video id="video" playsinline muted autoplay></video>
   <div id="hud">
     <div id="bugs"></div>
+    <p id="buddy" hidden></p>
     <div id="arrow" hidden>➤</div>
     <div id="vest" hidden></div>
     <div id="vest-arrow" hidden>➤</div>

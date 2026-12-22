@@ -5,6 +5,8 @@ import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createDetector } from './detector.js';
 import { createBugMode } from './bugmode.js';
 import { createLobby } from './lobby.js';
+import { createDroneMode } from './dronemode.js';
+import { waveFor } from './drones.js';
 import { motion } from './motion.js';
 import { createMood } from './mood.js';
 import { createFace } from './face.js';
@@ -18,19 +20,25 @@ import { createMenu } from './menu.js';
 const $ = id => document.getElementById(id);
 const video = $('video');
 const bugMode = createBugMode($('bugs'), $('arrow'));
+const droneMode = createDroneMode($('bugs'), $('arrow'));
 const armor = createArmor($('vest'), $('vest-arrow'));
 const face = createFace($('face'), loadOperator());
 const viewmodel = createViewmodel();
 const menu = createMenu();
 const SHOT_PITCH = { carbine: 1, smg: 1.2, marksman: 0.82, shotgun: 0.68 };
 let mood = createMood(0), downed = 0;
-const modeButtons = ['solo', 'hunt', 'bugs-start'].map($);
+const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
+let buddyHeal = null, played = 0;   // ms of drone game actually played
 let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false;
 let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
 
 const isPortrait = () => innerHeight > innerWidth;
+// Two-player games, the ones with drones, and the ones that need the person detector.
+const inMatch = () => mode === 'duel' || mode === 'coop';
+const hasDrones = () => mode === 'drones' || mode === 'coop';
+const usesDetector = () => mode !== 'bugs' && mode !== 'drones';
 
 async function keepAwake() {
   if (wakeLock && !wakeLock.released) return;
@@ -70,7 +78,7 @@ async function choose(chosen) {
   menu.hide();
   $('loading').hidden = false;
   try {
-    if (mode !== 'bugs') await loadDetector();
+    if (usesDetector()) await loadDetector();
     await new Promise(resolve => setTimeout(resolve, 30));   // let the loading screen paint
     await play();
   } catch (e) {
@@ -90,7 +98,7 @@ async function play() {
   passes = [];
   const run = ++runId;
   cancelAnimationFrame(rafId);
-  if (mode === 'duel') keepAwake(); else enterFullscreen();
+  if (inMatch()) keepAwake(); else enterFullscreen();
   // Also before any await, for the same reason as full screen.
   menu.hide();
   $('game').hidden = false;
@@ -102,12 +110,12 @@ async function play() {
     console.error(e);
     if (run !== runId) return;
     quit();
-    if (mode === 'duel') { match = null; lobby.leave(); }
+    if (inMatch()) { match = null; lobby.leave(); }
     status.textContent = e.message;
     return;
   }
   // In a duel the match owns the player, so hits from the other phone land on it.
-  player = mode === 'duel' ? match.player : R.createPlayer(performance.now(), gunStats(loadLoadout()));
+  player = inMatch() ? match.player : R.createPlayer(performance.now(), gunStats(loadLoadout()));
   face.set(loadOperator());
   viewmodel.prepare();
   $('gun').style.setProperty('--reload', `${player.gun.reloadMs}ms`);
@@ -115,26 +123,31 @@ async function play() {
   running = true;
   mood = createMood(performance.now());
   downed = match?.other?.downs ?? 0;
-  if (mode === 'duel') armor.start(performance.now(), match.cards);
-  else if (mode === 'solo') armor.start(performance.now(), $('cards').checked);
+  buddyHeal = null;
+  played = 0;
+  if (inMatch()) armor.start(performance.now(), match.cards);
+  else if (mode === 'solo' || mode === 'drones') armor.start(performance.now(), $('cards').checked);
   rafId = requestAnimationFrame(frame);
-  if (mode === 'bugs') setTimeout(() => {
-    if (running && mode === 'bugs' && !motion.angles()) $('info').textContent = 'No motion data. Bug Hunt needs a motion sensor and motion access allowed.';
+  if (mode === 'bugs' || hasDrones()) setTimeout(() => {
+    if (running && run === runId && !motion.angles()) $('info').textContent = 'No motion data. This mode needs a motion sensor and motion access allowed.';
   }, 2500);
 }
 
-function quit() {
+function quit(showMenu = true) {
   bugMode.stop();
+  droneMode.stop();
+  buddyHeal = null;
+  $('buddy').hidden = true;
   armor.stop();
   $('info').textContent = '';
   runId += 1;
   running = false;
   firing = false;
   stopCamera(video);
-  // A duel goes back to its room, which must stay awake.
-  if (mode !== 'duel') release();
+  // A two-player game goes back to its room, which must stay awake.
+  if (!inMatch()) release();
   $('game').hidden = true;
-  if (mode !== 'duel') menu.show();
+  if (!inMatch() && showMenu) menu.show();
 }
 
 const lobby = createLobby({
@@ -144,9 +157,10 @@ const lobby = createLobby({
   keepAwake,
   release,
   prepare: () => viewmodel.prepare(),
-  startMatch(m) { match = m; mode = 'duel'; play(); },
+  startMatch(m) { match = m; mode = m.mode; play(); },
   endMatch() { quit(); match = null; },
-  damaged() { mood.on('hurt', performance.now()); flash('hurt', 300); navigator.vibrate?.(120); },
+  damaged,
+  healed() { mood.on('medkit', performance.now()); sounds.armor(); },
 });
 
 async function restartCamera() {
@@ -172,6 +186,23 @@ function detectorFailed(e) {
   createDetector({ cpuOnly: true }).then(d => { detector = d; }, detectorFailed);
 }
 
+function damaged() {
+  mood.on('hurt', performance.now());
+  flash('hurt', 300);
+  navigator.vibrate?.(120);
+}
+
+// Solo drone defence is over: down, or five minutes survived.
+function finishDrones(won) {
+  const kills = hits;
+  quit(false);
+  $('solo-title').textContent = won ? 'You held out!' : 'The drones got you';
+  $('solo-score').textContent = `Wave ${waveFor(kills).wave} · ${kills} drones destroyed`;
+  $('solo-results').hidden = false;
+}
+
+const teamKills = () => mode === 'coop' ? match.me.kills + (match.other?.kills ?? 0) : hits;
+
 function flash(id, ms = 150) {
   const el = $(id);
   el.classList.add('on');
@@ -193,6 +224,7 @@ function shoot(now) {
   void $('gun').getBoundingClientRect();
   $('gun').classList.add('recoil');
   flash('muzzle', 60);
+  if (hasDrones()) return shootDrone(now);
   const target = mode === 'bugs' ? bugMode.shoot(now) : aim(now)?.label;
   if (target) {
     mood.on('hit', now);
@@ -208,6 +240,40 @@ function shoot(now) {
     navigator.vibrate?.(40);
   } else {
     mood.on('miss', now);
+  }
+}
+
+function shootDrone(now) {
+  const result = droneMode.shoot(player.gun.damage);
+  if (!result) { mood.on('miss', now); return; }
+  mood.on('hit', now);
+  if (result === 'kill') {
+    mood.on('kill', now);
+    if (mode === 'coop') match.addKill(); else hits += 1;
+  }
+  sounds.hit();
+  flash('hitmark');
+  navigator.vibrate?.(40);
+}
+
+// Co-op: hold the medkit button with the crosshair on your friend.
+function pressMedkit(now) {
+  const free = !player.downUntil && !player.reloadUntil && !player.medkitUntil && player.medkits > 0;
+  if (mode === 'coop' && free && match.other && aim(now)) {
+    buddyHeal = { start: now, seen: now };
+    mood.on('action', now);
+  } else if (R.startMedkit(player, now)) mood.on('action', now);
+}
+
+function stepBuddyHeal(now) {
+  if (!buddyHeal) return;
+  if (aim(now)) buddyHeal.seen = now;
+  if (player.downUntil || !match.other || now - buddyHeal.seen > CONFIG.teamHealGapMs) buddyHeal = null;
+  else if (now - buddyHeal.start >= CONFIG.medkitMs) {
+    buddyHeal = null;
+    player.medkits -= 1;
+    match.healOther();
+    mood.on('medkit', now);
   }
 }
 
@@ -227,13 +293,13 @@ function frame(now) {
     portrait: isPortrait(), width: $('hud').clientWidth, height: $('hud').clientHeight });
   if (took) { R.addArmor(player, CONFIG.pickupArmor); sounds.armor(); mood.on('armor', now); }
   if (mode === 'duel' && (match.other?.downs ?? 0) > downed) { downed = match.other.downs; mood.on('kill', now); }
-  if (mode === 'duel') {
+  if (inMatch()) {
     const quiet = match.silentFor(now);
     if (quiet) $('info').textContent = `Waiting for ${match.other?.name ?? 'your friend'}… ${quiet} s`;
     else if ($('info').textContent.startsWith('Waiting for')) $('info').textContent = '';
   }
 
-  if (mode !== 'bugs' && detector && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) {
+  if (usesDetector() && detector && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) {
     const t0 = performance.now();
     try {
       // Take turns: normal view, then zoomed in on the crosshair for distant targets.
@@ -253,9 +319,22 @@ function frame(now) {
     lastDetect = performance.now();
   }
   if (mode === 'bugs') bugMode.update(now, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
+  if (hasDrones()) {
+    played += dt * 1000;
+    if (player.downUntil) droneMode.stop();
+    else {
+      const damage = droneMode.update(played, dt, waveFor(teamKills()).wave, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
+      if (damage && mode === 'coop') match.hurt(damage, now);
+      else if (damage) { R.applyDamage(player, damage, now); damaged(); }
+    }
+    // Hurting the player can end a co-op game there and then.
+    if (!running) return;
+    if (mode === 'drones' && (player.downUntil || played >= CONFIG.matchMs)) return finishDrones(!player.downUntil);
+  }
+  stepBuddyHeal(now);
   // A slow sensor may start after the warning was shown.
   if (motion.angles() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
-  if (firing) shoot(now);
+  if (firing && !buddyHeal) shoot(now);
   render(now);
 }
 
@@ -267,11 +346,24 @@ function render(now) {
   $('medkits').textContent = player.medkits;
   $('ammo').textContent = player.reloadUntil ? '…' : player.ammo;
   $('gun').classList.toggle('reloading', !!player.reloadUntil);
-  const healing = player.medkitUntil ? 1 - (player.medkitUntil - now) / CONFIG.medkitMs : 0;
+  const healing = buddyHeal ? (now - buddyHeal.start) / CONFIG.medkitMs
+    : player.medkitUntil ? 1 - (player.medkitUntil - now) / CONFIG.medkitMs : 0;
   $('medkit').style.setProperty('--progress', `${healing * 100}%`);
-  face.draw(mood.pick(now, { health: player.health, down: !!player.downUntil, reloading: !!player.reloadUntil, healing: !!player.medkitUntil }), player.health);
+  face.draw(mood.pick(now, { health: player.health, down: !!player.downUntil, reloading: !!player.reloadUntil, healing: !!player.medkitUntil || !!buddyHeal }), player.health);
   $('down').hidden = !player.downUntil;
   if (player.downUntil) $('down').textContent = `Down · ${Math.ceil((player.downUntil - now) / 1000)}`;
+  if (hasDrones()) {
+    const { wave, into, need } = waveFor(teamKills());
+    $('score').textContent = `Wave ${wave} · ${into}/${need}`;
+  }
+  const friend = mode === 'coop' ? match.other : null;
+  $('buddy').hidden = !friend;
+  if (friend) {
+    $('buddy').classList.toggle('down', !!friend.down);
+    $('buddy').textContent = buddyHeal ? `Healing ${friend.name}… keep your crosshair on them`
+      : friend.down ? `${friend.name} is down: aim at them and hold the medkit`
+      : `${friend.name} ♥ ${Math.ceil(friend.health ?? 100)}`;
+  }
 }
 
 function hold(id, onDown, onUp) {
@@ -280,12 +372,15 @@ function hold(id, onDown, onUp) {
   if (onUp) for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, onUp);
 }
 
-hold('fire', () => { if (!running) return; unlockSound(); firing = true; shoot(performance.now()); }, () => { firing = false; unlockSound(); });
+hold('fire', () => { if (!running) return; unlockSound(); firing = true; if (!buddyHeal) shoot(performance.now()); }, () => { firing = false; unlockSound(); });
 hold('reload', () => { if (!running) return; unlockSound(); reload(performance.now()); });
-hold('medkit', () => { if (!running) return; unlockSound(); if (R.startMedkit(player, performance.now())) mood.on('action', performance.now()); });
+hold('medkit', () => { if (!running) return; unlockSound(); pressMedkit(performance.now()); }, () => { buddyHeal = null; });
 $('solo').addEventListener('click', () => choose('solo'));
 $('hunt').addEventListener('click', () => choose('hunt'));
 $('bugs-start').addEventListener('click', () => choose('bugs'));
+$('drones').addEventListener('click', () => choose('drones'));
+$('solo-again').addEventListener('click', () => { $('solo-results').hidden = true; choose('drones'); });
+$('solo-leave').addEventListener('click', () => { $('solo-results').hidden = true; menu.show(); });
 // Leaving a duel also leaves the room.
 $('show-card').addEventListener('click', () => {
   drawQR($('card-qr'), CARD_TEXT, 24);
@@ -296,7 +391,7 @@ $('show-card').addEventListener('click', () => {
 $('card-close').addEventListener('click', () => { $('card').hidden = true; menu.show(); });
 $('cards').checked = localStorage.getItem('cards') === '1';
 $('cards').addEventListener('change', () => localStorage.setItem('cards', $('cards').checked ? '1' : '0'));
-$('quit').addEventListener('click', () => { if (mode === 'duel') { quit(); match = null; lobby.leave(); } else quit(); });
+$('quit').addEventListener('click', () => { if (inMatch()) { quit(); match = null; lobby.leave(); } else quit(); });
 $('testinfo').addEventListener('change', () => { $('info').textContent = ''; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
@@ -304,7 +399,7 @@ document.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => {
   firing = false;
   if (document.hidden) return;
-  if (running || $('solo').disabled || $('menu').hidden) keepAwake();
+  if (running || $('solo').disabled || !$('lobby').hidden || !$('results').hidden) keepAwake();
   if (!running) return;
   video.play().catch(() => {});
   // iPhone can leave the track muted for a moment; give it a second before reopening.

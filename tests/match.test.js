@@ -115,3 +115,79 @@ test("the host's armour card choice reaches the guest before the round starts", 
   peers[1].join(); peers[0].setReady(0); peers[1].setReady(0);
   assert.equal(peers[1].cards, true);
 });
+
+function coop() {
+  const r = { t: 0, events: [[], []] }, peers = [];
+  const wire = from => msg => peers.forEach((p, i) => i !== from && p.receive(structuredClone(msg), r.t));
+  for (const i of [0, 1]) peers.push(createMatch({ id: `p${i}`, name: `P${i}`, isHost: i === 0, mode: i === 0 ? 'coop' : 'duel', now: 0, send: wire(i), clock: () => r.t, onEvent: e => r.events[i].push(e) }));
+  const [a, b] = peers;
+  b.join(); a.setReady(0); b.setReady(0);
+  return { a, b, r };
+}
+test('co-op: the guest takes the host mode, shots do no harm, kills are shared', () => {
+  const { a, b } = coop();
+  assert.equal(b.mode, 'coop');
+  a.shootOther();
+  assert.equal(b.player.health, 100);
+  a.addKill(); b.addKill(); b.addKill();
+  assert.deepEqual([a.other.kills, b.other.kills], [2, 1]);
+});
+test('co-op: a medkit revives a downed friend with 30', () => {
+  const { a, b, r } = coop();
+  b.hurt(200, 0);
+  assert.ok(b.player.downUntil && a.other.down);
+  a.healOther();
+  assert.deepEqual([b.player.downUntil, b.player.health], [0, 30]);
+  assert.ok(r.events[1].includes('healed'));
+  assert.equal(a.phase, 'playing');
+});
+test('co-op: both down at once ends it for both', () => {
+  for (const hostFirst of [true, false]) {
+    const { a, b } = coop();
+    for (const p of hostFirst ? [a, b] : [b, a]) p.hurt(200, 0);
+    assert.deepEqual([a.phase, b.phase, a.result.reason, b.result.reason], ['over', 'over', 'wiped', 'wiped']);
+  }
+});
+
+// A wire that can be cut.
+function cuttable() {
+  const r = { t: 0, up: true, events: [[], []] }, peers = [];
+  const wire = from => msg => r.up && peers.forEach((p, i) => i !== from && p.receive(structuredClone(msg), r.t));
+  r.make = (i, id = `p${i}`) => createMatch({ id, name: `P${i}`, isHost: i === 0, mode: 'coop', now: r.t, send: wire(i), clock: () => r.t, onEvent: e => r.events[i].push(e) });
+  peers.push(r.make(0), r.make(1));
+  const [a, b] = peers;
+  b.join(); a.setReady(0); b.setReady(0);
+  return Object.assign(r, { a, b, peers });
+}
+test('a heal that gets lost arrives with a later beat, once', () => {
+  const r = cuttable(), { a, b } = r;
+  b.hurt(200, 0);
+  r.up = false; a.healOther(); r.up = true;
+  assert.ok(b.player.downUntil);
+  r.t = 1000; a.tick(1000);
+  assert.deepEqual([b.player.downUntil, b.player.health], [0, 30]);
+  r.t = 2000; a.tick(2000);
+  assert.equal(b.player.health, 30);
+});
+test('an old "down" cannot wipe the squad after the friend has respawned', () => {
+  const r = cuttable(), { a, b } = r;
+  b.hurt(200, 0);
+  r.up = false; r.t = 25000;
+  a.hurt(200, 25000);
+  assert.equal(a.phase, 'playing');
+});
+test('a friend who rejoins keeps their kills and is no longer marked down', () => {
+  const r = cuttable(), { a, b } = r;
+  b.addKill(); b.addKill(); b.hurt(200, 0);
+  r.t = 6000;
+  const again = r.make(1, 'p9');
+  r.peers[1] = again;
+  again.join(); r.t = 7000; again.tick(7000);
+  assert.deepEqual([a.other.kills, again.me.kills, !!a.other.down], [2, 2, false]);
+});
+test('"connection lost" on one phone is not shown as a win on the other', () => {
+  const r = cuttable(), { a, b } = r;
+  r.up = false; r.t = 31000; b.tick(31000); r.up = true;
+  b.tick(32000);
+  assert.equal(a.result.reason, 'lost');
+});

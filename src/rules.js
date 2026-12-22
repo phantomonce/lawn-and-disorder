@@ -28,6 +28,11 @@ export function startMedkit(p, now) {
 }
 
 export function heal(p, amount) { p.health = Math.min(C.health, p.health + amount); }
+// A friend's medkit: tops us up, or gets us back on our feet.
+export function teamHeal(p, now) {
+  if (p.downUntil) { p.downUntil = 0; p.health = 0; p.lastDamage = now; }
+  heal(p, C.teamHeal);
+}
 export function addArmor(p, amount) { p.armor = Math.min(C.armorMax, p.armor + amount); }
 
 export function applyDamage(p, amount, now) {
