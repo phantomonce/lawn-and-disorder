@@ -62,6 +62,7 @@ Teammate heal works in team and co-op modes only.
 - A shot hits if the crosshair is inside a detected person's box, in the middle 60% of its width.
 - **Two players:** any detected person counts as the other player.
 - **3 to 6 players:** each player wears their own distinct shirt, bib or vest colour. In the lobby, another player aims at them and taps Scan, so the game learns the real colour in that light. In a match the colour under the crosshair's torso area is matched to a player; no confident match means a miss. Teams are chosen in the lobby.
+- Detection alternates between a normal view and a zoomed view around the crosshair, to reach distant targets (added after the first phone test).
 - Range and colour reliability depend on light and phone; they are tuned after a real-phone test. No distance is promised.
 
 ### Co-op mode

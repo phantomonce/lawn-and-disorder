@@ -20,3 +20,13 @@ export function targetsFor(mode, boxes, personScore) {
     ? ANIMALS.includes(b.label)
     : b.label === 'person' && b.score >= personScore);
 }
+
+// passes holds the latest result of each zoom level. A distant target shows up
+// only in the zoomed one, so any pass that is still fresh can score the hit.
+export function freshHit(passes, now, maxAge, edge) {
+  for (const p of passes) {
+    const box = p && now - p.at <= maxAge && isHit(p.boxes, p.size, edge);
+    if (box) return box;
+  }
+  return null;
+}

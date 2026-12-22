@@ -7,7 +7,7 @@ export async function startCamera(video, onEnded) {
     stopCamera(video);
     video.srcObject = await navigator.mediaDevices.getUserMedia({
       audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     });
   } catch (e) {
     throw new Error(e.name === 'NotAllowedError'

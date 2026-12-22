@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cropRect, isHit, targetsFor } from '../src/targeting.js';
+import { cropRect, isHit, targetsFor, freshHit } from '../src/targeting.js';
 
 test('crop is a centred square of the short side times zoom', () => {
   assert.deepEqual(cropRect(1280, 720, 1), { x: 280, y: 0, size: 720 });
@@ -23,4 +23,12 @@ test('edge 0.05 accepts a shot near the side of a small animal', () => {
   const box = { x: 300, y: 300, w: 22, h: 40 };
   assert.ok(isHit([box], 640, 0.05));
   assert.equal(isHit([box], 640), null);
+});
+test('either zoom level can score, but only while fresh', () => {
+  const on = { x: 100, y: 100, w: 100, h: 200, label: 'person' };
+  const wide = { boxes: [], size: 300, at: 1000 };
+  const zoomed = { boxes: [on], size: 300, at: 900 };
+  assert.equal(freshHit([wide, zoomed], 1100, 450, 0.2), on);
+  assert.equal(freshHit([wide, zoomed], 1400, 450, 0.2), null);
+  assert.equal(freshHit([], 1000, 450, 0.2), null);
 });

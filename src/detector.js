@@ -27,8 +27,8 @@ export async function createDetector({ cpuOnly = false } = {}) {
 
   return {
     // portrait: the page is portrait but the phone is held sideways, so turn the picture upright.
-    detect(video, portrait) {
-      const { x, y, size } = cropRect(video.videoWidth, video.videoHeight, CONFIG.detectZoom);
+    detect(video, portrait, zoom) {
+      const { x, y, size } = cropRect(video.videoWidth, video.videoHeight, zoom);
       canvas.width = canvas.height = size;
       ctx.save();
       ctx.translate(size / 2, size / 2);
