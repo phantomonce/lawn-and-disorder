@@ -1,5 +1,6 @@
-// The player's face: an original retro-style character in a green beanie, drawn as SVG.
+// The player's face: original retro-style operators, drawn as SVG.
 import { damageTier } from './mood.js';
+import { SKINS, cleanOperator } from './loadout.js';
 
 const INK = '#1d1410';
 const line = (d, w = 3, colour = INK) => `<path d="${d}" stroke="${colour}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
@@ -55,26 +56,51 @@ const DAMAGE = [
   `<ellipse cx="64" cy="49" rx="13" ry="11" fill="#5d2b63" opacity=".55"/><ellipse cx="26" cy="64" rx="10" ry="7" fill="#7a4a86" opacity=".8"/><path d="M34 28q3 10-1 19q-2 4-4 0q2-9-1-18z" fill="#b51d16"/>${line('M68 62l10 9M70 70l8-8M46 63q-3 6 0 11M57 82q2 6 0 10', 3, '#b51d16')}`,
 ];
 
-const HEAD = `
-<path d="M19 40q-10-2-9 11t12 12zM81 40q10-2 9 11t-12 12z" fill="#d99a6c" stroke="${INK}" stroke-width="2"/>
-<path d="M19 34h62l1 30q-3 20-18 29q-14 8-28 0q-15-9-18-29z" fill="#e8ab7b" stroke="${INK}" stroke-width="2.5"/>
-<path d="M22 66q6 22 20 28q8 4 16 0q14-6 20-28q-6 14-13 10q-15-9-30 0q-7 4-13-10z" fill="#b5652f" opacity=".45"/>
-${line('M50 50v11q-6 4-1 6h5', 2.2, '#8d5532')}`;
-const BEANIE = `
-<path d="M16 34q1-31 34-31t34 31q-34-7-68 0z" fill="#4f7d2a" stroke="${INK}" stroke-width="2.5"/>
-<path d="M15 33q35-9 70 0l-1 7q-34-7-68 0z" fill="#3b611d" stroke="${INK}" stroke-width="2"/>
-<path d="M60 12q14-10 18 0q-8 10-18 0z" fill="#b6f23a" stroke="${INK}" stroke-width="1.5"/>${line('M61 12h13', 1.2)}`;
+const SHADE = '#3a1c08';
+const stroke = `stroke="${INK}" stroke-width="2.5"`;
+const HAIR = { beanie: '#8a3f17', buzz: '#3a2a1c', bandana: '#1f1a17', ponytail: '#7a3a18', braids: '#221812', bob: '#c9962e' };
 
-export function createFace(el) {
-  let shown = '';
+function head(sex, skin) {
+  const female = sex === 'female';
+  const shape = female
+    ? 'M20 34h60l0 27q-3 18-17 28q-13 10-26 0q-14-10-17-28z'
+    : 'M19 34h62l1 30q-3 20-18 29q-14 8-28 0q-15-9-18-29z';
+  return `
+<path d="M19 40q-10-2-9 11t12 12zM81 40q10-2 9 11t-12 12z" fill="${skin}" ${stroke}/>
+<path d="${shape}" fill="${skin}" ${stroke}/>
+${female ? `<ellipse cx="28" cy="64" rx="7" ry="4" fill="#d9646a" opacity=".3"/><ellipse cx="72" cy="64" rx="7" ry="4" fill="#d9646a" opacity=".3"/>`
+    : `<path d="M22 66q6 22 20 28q8 4 16 0q14-6 20-28q-6 14-13 10q-15-9-30 0q-7 4-13-10z" fill="${SHADE}" opacity=".22"/>`}
+${line('M50 50v11q-6 4-1 6h5', female ? 1.8 : 2.2, SHADE)}`;
+}
+
+const cap = (d, fill) => `<path d="${d}" fill="${fill}" ${stroke}/>`;
+// behind = drawn under the head, front = over it.
+const LOOK = {
+  beanie: { front: `${cap('M16 34q1-31 34-31t34 31q-34-7-68 0z', '#4f7d2a')}${cap('M15 33q35-9 70 0l-1 7q-34-7-68 0z', '#3b611d')}<path d="M60 12q14-10 18 0q-8 10-18 0z" fill="#b6f23a" stroke="${INK}" stroke-width="1.5"/>${line('M61 12h13', 1.2)}` },
+  buzz: { front: `${cap('M18 36q0-28 32-28t32 28q-4-10-12-13q-20-5-40 0q-8 3-12 13z', HAIR.buzz)}${line('M70 12l8 10', 2, '#c9a27a')}` },
+  bandana: { behind: cap('M80 30q18 2 14 20q-6-8-14-8z', '#b3261e'), front: `${cap('M17 34q2-28 33-28t33 28q-33-9-66 0z', '#b3261e')}<g fill="#fff" opacity=".8"><circle cx="35" cy="18" r="2"/><circle cx="55" cy="14" r="2"/><circle cx="68" cy="23" r="2"/></g>` },
+  ponytail: { behind: cap('M74 20q26 6 18 44q-4 14-12 16q8-20-2-34z', HAIR.ponytail), front: `${cap('M16 46q-4-40 34-40t34 40q-6-20-16-25q-14 8-38 7q-10 4-14 18z', HAIR.ponytail)}<circle cx="78" cy="24" r="5" fill="#b6f23a" ${stroke}/>` },
+  braids: { behind: [18, 82].map(x => [46, 58, 70, 82].map((y, i) => `<ellipse cx="${x}" cy="${y}" rx="${9 - i}" ry="8" fill="${HAIR.braids}" ${stroke}/>`).join('') + `<circle cx="${x}" cy="92" r="4" fill="#ff7a18" ${stroke}/>`).join(''),
+    front: cap('M17 48q-5-42 33-42t33 42q-8-22-31-30q-2 14-35 30z', HAIR.braids) },
+  bob: { behind: cap('M12 40q0-36 38-36t38 36q2 26-6 42q-10 4-14-2h-36q-4 6-14 2q-8-16-6-42z', HAIR.bob), front: `${cap('M17 40q0-32 33-32t33 32q-10-14-24-15q-18 10-42 15z', HAIR.bob)}${cap('M20 18q30-16 60 0l-2 7q-28-12-56 0z', '#2b3a55')}` },
+};
+const LASHES = line('M29 45l-4-3M43 45l3-4M57 45l-3-4M71 45l4-3', 2);
+const LIPS = '<path d="M39 75q6-4 11-1q5-3 11 1q-11 9-22 0z" fill="#c4545c" opacity=".85"/>';
+
+export function createFace(el, operator) {
+  let shown = '', who = cleanOperator(operator);
   return {
+    set(next) { who = cleanOperator(next); shown = ''; },
     draw(name, health) {
       const tier = damageTier(health), key = name + tier;
       if (key === shown) return;
       shown = key;
       const [eyes, brows, mouth, extra = ''] = FACES[name] ?? FACES.idle;
+      const female = who.sex === 'female', look = LOOK[who.look];
+      const lips = female && mouth === 'flat' ? LIPS : MOUTH[mouth];
+      const lashes = female && !['shades', 'dead', 'shut', 'happy'].includes(eyes) ? LASHES : '';
       el.dataset.face = name;
-      el.innerHTML = `<svg viewBox="0 0 100 100">${HEAD}${DAMAGE[tier]}${EYES[eyes]}${line(BROWS[brows], 4.5, '#8a3f17')}${MOUTH[mouth]}${BEANIE}${extra}</svg>`;
+      el.innerHTML = `<svg viewBox="0 0 100 100">${look.behind ?? ''}${head(who.sex, SKINS[who.skin])}${DAMAGE[tier]}${EYES[eyes]}${lashes}${line(BROWS[brows], female ? 3 : 4.5, HAIR[who.look])}${lips}${look.front}${extra}</svg>`;
     },
   };
 }

@@ -1,0 +1,25 @@
+// Puts the rendered arms and gun on screen, drawing them again only when the choice changes.
+import { renderViewmodel } from './viewmodel3d.js';
+import { loadLoadout, loadOperator } from './loadout.js';
+
+export function createViewmodel() {
+  let drawn = '';
+  return {
+    prepare() {
+      const loadout = loadLoadout(), operator = loadOperator();
+      const key = JSON.stringify([loadout, operator]);
+      if (key === drawn) return;
+      try {
+        const v = renderViewmodel(loadout, operator);
+        const $ = id => document.getElementById(id);
+        $('carry').replaceChildren(v.mag, v.leftmag);
+        $('gun-body').replaceChildren(v.body);
+        $('lefthand').replaceChildren(v.left);
+        Object.assign($('muzzle').style, { left: `${v.muzzle.x * 100}%`, top: `${v.muzzle.y * 100}%` });
+        drawn = key;
+      } catch (e) {
+        console.error('Could not draw the gun', e);   // the game still plays without it
+      }
+    },
+  };
+}

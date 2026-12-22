@@ -6,6 +6,7 @@ import { connectFirebase, firebaseReady } from './net/firebase.js';
 import { hostOffline, joinOffline } from './net/offline.js';
 import { drawQR, scanQR } from './qr.js';
 import { startCamera, stopCamera } from './camera.js';
+import { gunStats, loadLoadout } from './loadout.js';
 
 const $ = id => document.getElementById(id);
 
@@ -14,7 +15,10 @@ export function createLobby(app) {
   let match = null, offline = false, net = null, timer = null, attempt = 0, detectorOK = false, detectorError = '', linkLost = false, pending = null;
   const scanVideo = $('scan-video');
   const status = text => { $('lobby-status').textContent = text; };
-  const show = id => { for (const s of ['menu', 'lobby', 'results']) $(s).hidden = s !== id; };
+  const show = id => {
+    for (const s of ['lobby', 'results']) $(s).hidden = s !== id;
+    if (id === 'menu') app.menu.show(); else app.menu.hide();
+  };
 
   function render() {
     if (!match) return;
@@ -59,7 +63,7 @@ export function createLobby(app) {
     // Kept for the tab, so a reload is recognised as the same player.
     const id = sessionStorage.getItem('player') || playerId();
     sessionStorage.setItem('player', id);
-    match = createMatch({ id, name, isHost, cards: $('cards').checked, now: performance.now(), send, onChange: render, onEvent });
+    match = createMatch({ id, name, isHost, cards: $('cards').checked, gun: gunStats(loadLoadout()), now: performance.now(), send, onChange: render, onEvent });
     clearInterval(timer);
     timer = setInterval(() => match?.tick(performance.now()), 250);
   }
@@ -183,6 +187,7 @@ export function createLobby(app) {
       status(e.message);
       return;
     }
+    app.prepare();
     if (match === current) match.setReady(performance.now());
   });
   $('again').addEventListener('click', () => { show('lobby'); $('pairing').hidden = true; render(); });

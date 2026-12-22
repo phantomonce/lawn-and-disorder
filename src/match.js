@@ -7,10 +7,10 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
 
-export function createMatch({ id, name, isHost, cards = false, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
+export function createMatch({ id, name, isHost, cards = false, gun, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
   const me = { id, name, ready: false, downs: 0 };
   const m = {
-    me, other: null, cards, phase: 'lobby', round: 0, player: R.createPlayer(now), endsAt: 0, result: null,
+    me, other: null, cards, phase: 'lobby', round: 0, player: R.createPlayer(now, gun), endsAt: 0, result: null,
     lastHeard: 0, lastPing: 0,
   };
   const out = msg => send({ ...msg, from: id });
@@ -23,7 +23,7 @@ export function createMatch({ id, name, isHost, cards = false, now, send, clock 
   function begin(t, round, left) {
     m.phase = 'playing';
     m.round = round;
-    m.player = R.createPlayer(t);
+    m.player = R.createPlayer(t, gun);
     m.endsAt = clock() + left;
     m.result = null;
     me.downs = 0;
@@ -87,7 +87,7 @@ export function createMatch({ id, name, isHost, cards = false, now, send, clock 
 
     // Target was under the crosshair when we fired.
     shootOther() {
-      if (m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: CONFIG.damage });
+      if (m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: m.player.gun.damage });
     },
 
     receive(msg, t) {

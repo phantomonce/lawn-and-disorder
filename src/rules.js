@@ -1,13 +1,14 @@
 import { CONFIG as C } from './config.js';
+import { gunStats } from './loadout.js';
 
 // All times are milliseconds on one clock; 0 in a timer field means "not running".
-export function createPlayer(now) {
-  return { health: C.health, armor: 0, ammo: C.magazine, medkits: C.medkits,
+export function createPlayer(now, gun = gunStats()) {
+  return { gun, health: C.health, armor: 0, ammo: gun.magazine, medkits: C.medkits,
     lastShot: -Infinity, reloadUntil: 0, medkitUntil: 0, downUntil: 0, lastDamage: now };
 }
 
 export function tryFire(p, now) {
-  if (p.downUntil || p.reloadUntil || p.medkitUntil || now - p.lastShot < C.fireIntervalMs) return false;
+  if (p.downUntil || p.reloadUntil || p.medkitUntil || now - p.lastShot < p.gun.fireIntervalMs) return false;
   if (p.ammo <= 0) return false;
   p.ammo -= 1;
   p.lastShot = now;
@@ -15,8 +16,8 @@ export function tryFire(p, now) {
 }
 
 export function startReload(p, now) {
-  if (p.downUntil || p.reloadUntil || p.medkitUntil || p.ammo === C.magazine) return false;
-  p.reloadUntil = now + C.reloadMs;
+  if (p.downUntil || p.reloadUntil || p.medkitUntil || p.ammo === p.gun.magazine) return false;
+  p.reloadUntil = now + p.gun.reloadMs;
   return true;
 }
 
@@ -45,10 +46,10 @@ export function applyDamage(p, amount, now) {
 
 export function tick(p, now, dtSeconds) {
   if (p.downUntil) {
-    if (now >= p.downUntil) Object.assign(p, createPlayer(now));
+    if (now >= p.downUntil) Object.assign(p, createPlayer(now, p.gun));
     return;
   }
-  if (p.reloadUntil && now >= p.reloadUntil) { p.reloadUntil = 0; p.ammo = C.magazine; }
+  if (p.reloadUntil && now >= p.reloadUntil) { p.reloadUntil = 0; p.ammo = p.gun.magazine; }
   if (p.medkitUntil && now >= p.medkitUntil) { p.medkitUntil = 0; p.medkits -= 1; heal(p, C.medkitHeal); }
   if (now - p.lastDamage >= C.regenDelayMs) heal(p, C.regenPerSec * dtSeconds);
 }

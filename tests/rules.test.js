@@ -48,3 +48,16 @@ test('down for 10 s, cannot fire, then full respawn without armour', () => {
   R.tick(p, 10000, 0.1);
   assert.deepEqual([p.health, p.armor, p.medkits, p.downUntil], [100, 0, 3, 0]);
 });
+
+test('the chosen gun sets magazine, fire rate and reload, and keeps them after respawn', async () => {
+  const { gunStats } = await import('../src/loadout.js');
+  const p = R.createPlayer(0, gunStats({ gun: 'smg', mag: 'extended' }));
+  assert.equal(p.ammo, 33);
+  assert.equal(R.tryFire(p, 1000), true);
+  assert.equal(R.tryFire(p, 1150), true);
+  R.startReload(p, 1200);
+  R.tick(p, 2800, 0); assert.equal(p.ammo, 31);
+  R.tick(p, 2900, 0); assert.equal(p.ammo, 33);
+  R.applyDamage(p, 200, 3000); R.tick(p, 13000, 0);
+  assert.equal(p.ammo, 33);
+});

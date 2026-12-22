@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Lawn &amp; Disorder</title>
+<meta name="description" content="Toy-gun shooter that turns your phone camera and the real world into the game. Play solo or with a friend.">
+<meta property="og:title" content="Lawn &amp; Disorder">
+<meta property="og:description" content="Real world. Toy war. A camera shooter for phones.">
+<meta property="og:image" content="https://phantomonce.github.io/lawn-and-disorder/icons/share.png">
+<meta property="og:url" content="https://phantomonce.github.io/lawn-and-disorder/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14210f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,33 +19,86 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="menu">
-  <h1>Lawn &amp; Disorder</h1>
-  <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
-  <section id="friend">
-    <h2>Play a friend</h2>
-    <input id="name" maxlength="16" placeholder="Your name" autocomplete="nickname">
-    <select id="connection" aria-label="Connection type">
-      <option value="direct">Direct (internet)</option>
-      <option value="firebase">Firebase (internet)</option>
-      <option value="offline">Offline (same hotspot or Wi-Fi)</option>
-    </select>
-    <div class="row">
-      <button id="create">Create room</button>
-      <input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
-      <button id="join">Join</button>
-    </div>
-  </section>
-  <h2>On your own</h2>
-  <button id="solo">Solo test</button>
-  <button id="hunt">Hunting</button>
-  <button id="bugs-start">Bug Hunt</button>
-  <label><input type="checkbox" id="cards"> Armour from printed QR cards instead of floating vests</label>
-  <button id="show-card" class="small">Show armour card</button>
-  <label><input type="checkbox" id="testinfo"> Show detection test info</label>
+  <header>
+    <h1 aria-label="Lawn &amp; Disorder"><b>L&amp;D</b></h1>
+    <nav id="tabs">
+      <button data-tab="play" class="on">Play</button>
+      <button data-tab="loadout">Loadout</button>
+      <button data-tab="operator">Operator</button>
+      <button data-tab="setup">Setup</button>
+    </nav>
+    <label class="callsign">CALLSIGN <input id="name" maxlength="16" placeholder="Player" autocomplete="nickname"></label>
+  </header>
+
+  <div class="tab" id="tab-play">
+    <section class="modes">
+      <h2>Solo ops <small>03 modes</small></h2>
+      <button id="solo" class="mode" data-n="01"><b>Target practice</b><span>Test your aim on people</span></button>
+      <button id="hunt" class="mode" data-n="02"><b>Hunting</b><span>Sheep, birds, dogs and more</span></button>
+      <button id="bugs-start" class="mode" data-n="03"><b>Bug hunt</b><span>Swat the swarm around you</span></button>
+    </section>
+    <section class="stage" id="stage-play">
+      <div class="plate">
+        <span>Operator · <em id="plate-gun"></em></span>
+        <b id="plate-name"></b>
+        <button data-go="operator">Change →</button>
+      </div>
+    </section>
+    <section class="squad">
+      <h2>Squad up <small>2 players</small></h2>
+      <select id="connection" aria-label="Connection type">
+        <option value="direct">Direct (internet)</option>
+        <option value="firebase">Firebase (internet)</option>
+        <option value="offline">Offline (same hotspot or Wi-Fi)</option>
+      </select>
+      <div class="row">
+        <input id="code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off">
+        <button id="join">Join</button>
+      </div>
+      <button id="create" class="cta"><small>1 v 1 · Duel</small>Create match</button>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-operator" hidden>
+    <div class="title"><h2>Select operator</h2><div class="chips" id="sex"></div></div>
+    <div id="look"></div>
+    <div class="title"><h3>Skin tone</h3><div class="chips swatches" id="skin"></div></div>
+  </div>
+
+  <div class="tab" id="tab-loadout" hidden>
+    <section id="loadout-weapons"></section>
+    <section class="bench">
+      <div id="turntable"></div>
+      <div class="card"><small id="gun-kind">Primary weapon</small><p id="gun-name"></p><p id="gun-blurb"></p><div id="stats"></div></div>
+    </section>
+    <section id="loadout-options"></section>
+  </div>
+
+  <div class="tab" id="tab-setup" hidden>
+    <section class="panel">
+      <h2>Armour pickups</h2>
+      <label><input type="checkbox" id="cards"> Use printed QR cards instead of floating vests</label>
+      <button id="show-card">Show armour card</button>
+      <h2>Testing</h2>
+      <label><input type="checkbox" id="testinfo"> Show detection test info</label>
+    </section>
+    <section class="panel">
+      <h2>Install</h2>
+      <p class="note">Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.</p>
+      <h2>Play safe</h2>
+      <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
+    </section>
+  </div>
   <p id="status" role="status"></p>
-  <p class="note">Install: Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.</p>
 </main>
+<div id="loading" hidden>
+  <p class="big">DEPLOYING</p>
+  <p class="brand">LAWN <em>&amp;</em> DISORDER</p>
+  <p id="tip"></p>
+  <div class="bar"><i></i></div>
+</div>
 <section id="lobby" class="screen" hidden>
   <h2 id="room-code"></h2>
   <ul id="players"></ul>
@@ -72,7 +132,9 @@
     <div id="vest" hidden></div>
     <div id="vest-arrow" hidden>➤</div>
     <div id="gun" aria-hidden="true">
-      <img id="mag" src="img/mag.webp" alt=""><img src="img/body.webp" alt=""><img id="lefthand" src="img/left.webp" alt="">
+      <div id="carry"></div>
+      <div id="gun-body"></div>
+      <div id="lefthand"></div>
       <svg id="muzzle" viewBox="0 0 100 100"><path d="M50 50L20 40l24-2-12-30 18 24 6-32 6 30 22-18-14 28 30 8-30 6 12 20-24-14-8 26-4-28z" fill="#ffd34d"/><circle cx="50" cy="48" r="13" fill="#fff"/></svg>
     </div>
     <div id="face" aria-hidden="true"></div>

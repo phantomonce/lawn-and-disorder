@@ -11,12 +11,18 @@ import { createFace } from './face.js';
 import { createArmor, CARD_TEXT } from './armor.js';
 import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
+import { gunStats, loadLoadout, loadOperator } from './loadout.js';
+import { createViewmodel } from './viewmodel.js';
+import { createMenu } from './menu.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video');
 const bugMode = createBugMode($('bugs'), $('arrow'));
 const armor = createArmor($('vest'), $('vest-arrow'));
-const face = createFace($('face'));
+const face = createFace($('face'), loadOperator());
+const viewmodel = createViewmodel();
+const menu = createMenu();
+const SHOT_PITCH = { carbine: 1, smg: 1.2, marksman: 0.82, shotgun: 0.68 };
 let mood = createMood(0), downed = 0;
 const modeButtons = ['solo', 'hunt', 'bugs-start'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
@@ -53,33 +59,32 @@ function enterFullscreen() {
   keepAwake();
 }
 
-// Step 1: download the detector. Step 2 (play) runs straight from a tap,
-// which browsers require for full screen and sound.
-async function load() {
-  const status = $('status');
-  setBusy(true);
-  unlockSound();
-  keepAwake();
-  try {
-    status.textContent = 'Loading person detector (first time can take a while)…';
-    await loadDetector();
-    status.textContent = 'Ready. Choose a mode.';
-  } catch (e) {
-    release();
-    status.textContent = e.message;
-  }
-  setBusy(false);
-}
-
+// One tap: full screen and sound must be asked for inside the tap itself,
+// then everything else can take its time behind the loading screen.
 async function choose(chosen) {
   mode = chosen;
-  if (detector) return play();
-  await load();
+  const status = $('status');
+  status.textContent = '';
+  setBusy(true);
+  enterFullscreen();
+  menu.hide();
+  $('loading').hidden = false;
+  try {
+    if (mode !== 'bugs') await loadDetector();
+    await new Promise(resolve => setTimeout(resolve, 30));   // let the loading screen paint
+    await play();
+  } catch (e) {
+    console.error(e);
+    release();
+    menu.show();
+    status.textContent = e.message;
+  }
+  $('loading').hidden = true;
+  setBusy(false);
 }
 
 async function play() {
   const status = $('status');
-  setBusy(true);
   hits = 0;
   $('score').textContent = '';
   passes = [];
@@ -87,10 +92,9 @@ async function play() {
   cancelAnimationFrame(rafId);
   if (mode === 'duel') keepAwake(); else enterFullscreen();
   // Also before any await, for the same reason as full screen.
+  menu.hide();
   $('game').hidden = false;
-  $('menu').hidden = true;
   try {
-    status.textContent = 'Opening camera…';
     await startCamera(video, restartCamera);
     // The player left, or the match ended, while the camera was opening.
     if (run !== runId) { if ($('game').hidden) stopCamera(video); return; }
@@ -100,13 +104,13 @@ async function play() {
     quit();
     if (mode === 'duel') { match = null; lobby.leave(); }
     status.textContent = e.message;
-    setBusy(false);
     return;
   }
-  status.textContent = 'Ready.';
-  setBusy(false);
   // In a duel the match owns the player, so hits from the other phone land on it.
-  player = mode === 'duel' ? match.player : R.createPlayer(performance.now());
+  player = mode === 'duel' ? match.player : R.createPlayer(performance.now(), gunStats(loadLoadout()));
+  face.set(loadOperator());
+  viewmodel.prepare();
+  $('gun').style.setProperty('--reload', `${player.gun.reloadMs}ms`);
   lastFrame = performance.now();
   running = true;
   mood = createMood(performance.now());
@@ -130,14 +134,16 @@ function quit() {
   // A duel goes back to its room, which must stay awake.
   if (mode !== 'duel') release();
   $('game').hidden = true;
-  $('menu').hidden = mode === 'duel';
+  if (mode !== 'duel') menu.show();
 }
 
 const lobby = createLobby({
+  menu,
   loadDetector,
   enterFullscreen,
   keepAwake,
   release,
+  prepare: () => viewmodel.prepare(),
   startMatch(m) { match = m; mode = 'duel'; play(); },
   endMatch() { quit(); match = null; },
   damaged() { mood.on('hurt', performance.now()); flash('hurt', 300); navigator.vibrate?.(120); },
@@ -174,7 +180,7 @@ function flash(id, ms = 150) {
 }
 
 function reload(now) {
-  if (R.startReload(player, now)) { sounds.reload(); mood.on('action', now); }
+  if (R.startReload(player, now)) { sounds.reload(player.gun.reloadMs); mood.on('action', now); }
 }
 
 function shoot(now) {
@@ -182,7 +188,7 @@ function shoot(now) {
     if (!player.downUntil && player.ammo === 0) reload(now);
     return;
   }
-  sounds.shot();
+  sounds.shot(SHOT_PITCH[player.gun.id]);
   $('gun').classList.remove('recoil');
   void $('gun').getBoundingClientRect();
   $('gun').classList.add('recoil');
@@ -206,7 +212,7 @@ function shoot(now) {
 }
 
 // Animals can be small (birds), so hunting accepts most of the box.
-const aim = now => freshHit(passes, now, CONFIG.detectMaxAgeMs, mode === 'hunt' ? 0.1 : 0.2);
+const aim = now => freshHit(passes, now, CONFIG.detectMaxAgeMs, mode === 'hunt' ? Math.min(0.1, player.gun.edge) : player.gun.edge);
 
 function frame(now) {
   if (!running) return;
@@ -284,10 +290,10 @@ $('bugs-start').addEventListener('click', () => choose('bugs'));
 $('show-card').addEventListener('click', () => {
   drawQR($('card-qr'), CARD_TEXT, 24);
   $('card-save').href = $('card-qr').toDataURL();
-  $('menu').hidden = true;
+  menu.hide();
   $('card').hidden = false;
 });
-$('card-close').addEventListener('click', () => { $('card').hidden = true; $('menu').hidden = false; });
+$('card-close').addEventListener('click', () => { $('card').hidden = true; menu.show(); });
 $('cards').checked = localStorage.getItem('cards') === '1';
 $('cards').addEventListener('change', () => localStorage.setItem('cards', $('cards').checked ? '1' : '0'));
 $('quit').addEventListener('click', () => { if (mode === 'duel') { quit(); match = null; lobby.leave(); } else quit(); });
@@ -310,3 +316,5 @@ function registerWorker() {
   navigator.serviceWorker?.register('sw.js').catch(console.error);
 }
 if (navigator.serviceWorker?.controller) registerWorker();
+// Fetched while the menu is being read, so the first tap on a mode starts quickly.
+loadDetector().catch(e => { $('status').textContent = e.message; });

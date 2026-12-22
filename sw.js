@@ -1,12 +1,15 @@
 // Network first so updates arrive; cached copy when there is no internet.
 // The large detector files are cache first to save mobile data.
 // vendor/ and models/ never update on their own: bump CACHE when they change.
-const CACHE = 'lad-v1';
+const CACHE = 'lad-v2';
 const BIG = /\/(vendor|models)\//;
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
   'src/main.js', 'src/config.js', 'src/rules.js', 'src/targeting.js', 'src/camera.js', 'src/detector.js', 'src/sound.js', 'src/bugs.js', 'src/bugmode.js',
   'src/lobby.js', 'src/motion.js', 'src/pickup.js', 'src/armor.js', 'src/mood.js', 'src/face.js',
-  'img/body.webp', 'img/mag.webp', 'img/left.webp', 'src/match.js', 'src/qr.js', 'src/firebase-config.js', 'src/net/code.js', 'src/net/peer.js', 'src/net/firebase.js', 'src/net/offline.js',
+  'src/loadout.js', 'src/menu.js', 'src/viewmodel.js', 'src/viewmodel3d.js', 'src/operator3d.js',
+  'vendor/three/three.module.js', 'vendor/three/RoundedBoxGeometry.js', 'vendor/three/RoomEnvironment.js',
+  'vendor/fonts/chakra-petch-latin-500-normal.woff2', 'vendor/fonts/chakra-petch-latin-700-normal.woff2',
+  'vendor/fonts/archivo-latin-500-normal.woff2', 'vendor/fonts/archivo-latin-800-normal.woff2', 'src/match.js', 'src/qr.js', 'src/firebase-config.js', 'src/net/code.js', 'src/net/peer.js', 'src/net/firebase.js', 'src/net/offline.js',
   'vendor/net/peerjs.min.js', 'vendor/net/qrcode.mjs', 'vendor/net/jsQR.js',
   'vendor/firebase/firebase-app.js', 'vendor/firebase/firebase-auth.js', 'vendor/firebase/firebase-database.js',
   'vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js',
