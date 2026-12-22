@@ -17,6 +17,7 @@
   <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
   <button id="solo">Solo test</button>
   <button id="hunt">Hunting</button>
+  <button id="bugs-start">Bug Hunt</button>
   <label><input type="checkbox" id="testinfo"> Show detection test info</label>
   <p id="status" role="status"></p>
   <p class="note">Install: Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.<br>Matches with friends come in the next update.</p>
@@ -24,6 +25,8 @@
 <div id="game" hidden>
   <video id="video" playsinline muted autoplay></video>
   <div id="hud">
+    <div id="bugs"></div>
+    <div id="arrow" hidden>➤</div>
     <svg id="gun" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <g id="muzzle"><path d="M148 62l-30-14 26-6-12-30 24 20 8-28 6 30 26-16-16 28 30 8-32 8z" fill="#ffd34d"/></g>
       <!-- left arm and hand -->

@@ -67,3 +67,8 @@ h1 { font-size: 2rem; color: #b6f23a; margin-top: auto; }
 #quit { right: max(12px, var(--sr)); top: 12px; width: 38px; height: 38px; opacity: .6; }
 #score { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); font-size: 1.1rem; font-weight: 800; white-space: nowrap; color: #b6f23a; text-shadow: 0 1px 3px #000; pointer-events: none; }
 #info { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font-size: .85rem; white-space: nowrap; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.bug { position: absolute; left: 50%; top: 50%; pointer-events: none; filter: drop-shadow(0 0 3px #fff); }
+.bug svg { width: 100%; height: 100%; }
+.bug .wings { fill: #dff; opacity: .65; animation: buzz .08s linear infinite alternate; transform-origin: 50px 45px; }
+@keyframes buzz { to { transform: scaleY(.45); } }
+#arrow { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; font-size: 28px; line-height: 30px; text-align: center; color: #b6f23a; text-shadow: 0 1px 3px #000; pointer-events: none; }

@@ -4,7 +4,7 @@
 const CACHE = 'lad-v1';
 const BIG = /\/(vendor|models)\//;
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
-  'src/main.js', 'src/config.js', 'src/rules.js', 'src/targeting.js', 'src/camera.js', 'src/detector.js', 'src/sound.js',
+  'src/main.js', 'src/config.js', 'src/rules.js', 'src/targeting.js', 'src/camera.js', 'src/detector.js', 'src/sound.js', 'src/bugs.js', 'src/bugmode.js',
   'vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js',
   'vendor/mediapipe/wasm/vision_wasm_internal.wasm', 'models/efficientdet_lite0.tflite'];
 

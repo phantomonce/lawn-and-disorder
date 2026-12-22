@@ -73,6 +73,9 @@ Computer-drawn drones appear around you (placed using the phone's motion sensors
 ### Hunting mode (added after the first phone test)
 The same detector, set to animals (bird, cat, dog, horse, sheep, cow, elephant, bear, zebra, giraffe). People never count. A hit shows the animal and a hit count. Solo for now. Small or fast birds will be hard to hit.
 
+### Bug Hunt mode (added on request)
+Drawn flies, mosquitoes, wasps and beetles stay around the player, placed by the phone's motion sensor. Turn to find them, shoot them; new ones appear. A small arrow points to the nearest when none is in view. No damage to the player. Solo.
+
 ### Armour pickups
 - **Floating (default):** a vest icon appears around you about every 30 s; turn to it and hold the crosshair on it for 2 s.
 - **QR card (toggle in the menu; host's choice applies to the match):** one fixed QR code, the same for every game, so a print can be reused forever. The menu shows it for printing or saving. Aim at it to collect +25. Extra copies work too. Each player waits 30 s before collecting again, so nobody can camp on a card. Turning the card option on turns floating pickups off.

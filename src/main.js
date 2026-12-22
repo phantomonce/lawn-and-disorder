@@ -3,10 +3,14 @@ import * as R from './rules.js';
 import { targetsFor, freshHit } from './targeting.js';
 import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createDetector } from './detector.js';
+import { createBugMode } from './bugmode.js';
 import { sounds, unlockSound } from './sound.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video');
+const bugMode = createBugMode($('bugs'), $('arrow'));
+const modeButtons = ['solo', 'hunt', 'bugs-start'].map($);
+const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
 let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false;
 let mode = 'solo', hits = 0;
@@ -26,7 +30,7 @@ function release() {
 // which browsers require for full screen and sound.
 async function load() {
   const status = $('status');
-  $('solo').disabled = $('hunt').disabled = true;
+  setBusy(true);
   unlockSound();
   keepAwake();
   try {
@@ -39,7 +43,7 @@ async function load() {
     release();
     status.textContent = e?.message || 'Could not load the person detector. Check your connection and try again.';
   }
-  $('solo').disabled = $('hunt').disabled = false;
+  setBusy(false);
 }
 
 async function choose(chosen) {
@@ -50,13 +54,15 @@ async function choose(chosen) {
 
 async function play() {
   const status = $('status');
-  $('solo').disabled = $('hunt').disabled = true;
+  setBusy(true);
   unlockSound();
   hits = 0;
   $('score').textContent = '';
   passes = [];
   document.documentElement.requestFullscreen?.()
     .then(() => screen.orientation?.lock?.('landscape')).catch(() => {});
+  // Also before any await, for the same reason as full screen.
+  if (mode === 'bugs') bugMode.start();
   keepAwake();
   $('game').hidden = false;
   $('menu').hidden = true;
@@ -67,18 +73,23 @@ async function play() {
     console.error(e);
     quit();
     status.textContent = e.message;
-    $('solo').disabled = $('hunt').disabled = false;
+    setBusy(false);
     return;
   }
   status.textContent = 'Ready.';
-  $('solo').disabled = $('hunt').disabled = false;
+  setBusy(false);
   player = R.createPlayer(performance.now());
   lastFrame = performance.now();
   running = true;
   requestAnimationFrame(frame);
+  if (mode === 'bugs') setTimeout(() => {
+    if (running && mode === 'bugs' && !bugMode.hasMotion()) $('info').textContent = 'No motion data. Bug Hunt needs a motion sensor and motion access allowed.';
+  }, 2500);
 }
 
 function quit() {
+  bugMode.stop();
+  $('info').textContent = '';
   running = false;
   firing = false;
   stopCamera(video);
@@ -127,11 +138,11 @@ function shoot(now) {
   void $('gun').getBoundingClientRect();
   $('gun').classList.add('recoil');
   flash('muzzle', 60);
-  const target = aim(now);
+  const target = mode === 'bugs' ? bugMode.shoot(now) : aim(now)?.label;
   if (target) {
-    if (mode === 'hunt') {
+    if (mode !== 'solo') {
       hits += 1;
-      $('score').textContent = `${target.label.toUpperCase()} · hits ${hits}`;
+      $('score').textContent = `${target.toUpperCase()} · hits ${hits}`;
     }
     sounds.hit();
     flash('hitmark');
@@ -150,7 +161,7 @@ function frame(now) {
   lastFrame = now;
   R.tick(player, now, dt);
 
-  if (detector && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) {
+  if (mode !== 'bugs' && detector && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) {
     const t0 = performance.now();
     try {
       // Take turns: normal view, then zoomed in on the crosshair for distant targets.
@@ -169,6 +180,9 @@ function frame(now) {
     }
     lastDetect = performance.now();
   }
+  if (mode === 'bugs') bugMode.update(now, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
+  // A slow sensor may start after the warning was shown.
+  if (bugMode.hasMotion() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
   if (firing) shoot(now);
   render(now);
 }
@@ -193,11 +207,12 @@ function hold(id, onDown, onUp) {
   if (onUp) for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(type, onUp);
 }
 
-hold('fire', () => { unlockSound(); firing = true; shoot(performance.now()); }, () => { firing = false; unlockSound(); });
-hold('reload', () => { unlockSound(); if (R.startReload(player, performance.now())) sounds.reload(); });
-hold('medkit', () => { unlockSound(); R.startMedkit(player, performance.now()); });
+hold('fire', () => { if (!running) return; unlockSound(); firing = true; shoot(performance.now()); }, () => { firing = false; unlockSound(); });
+hold('reload', () => { if (!running) return; unlockSound(); if (R.startReload(player, performance.now())) sounds.reload(); });
+hold('medkit', () => { if (!running) return; unlockSound(); R.startMedkit(player, performance.now()); });
 $('solo').addEventListener('click', () => choose('solo'));
 $('hunt').addEventListener('click', () => choose('hunt'));
+$('bugs-start').addEventListener('click', () => choose('bugs'));
 $('quit').addEventListener('click', quit);
 $('testinfo').addEventListener('change', () => { $('info').textContent = ''; });
 document.addEventListener('contextmenu', e => e.preventDefault());
