@@ -22,15 +22,18 @@
 <canvas id="backdrop" aria-hidden="true"></canvas>
 <main id="menu">
   <header>
-    <h1 aria-label="Lawn &amp; Disorder"><b>L&amp;D</b></h1>
+    <h1 aria-label="Lawn &amp; Disorder"><b>L&amp;D</b><small id="version"></small></h1>
     <nav id="tabs">
       <button data-tab="play" class="on">Play</button>
       <button data-tab="loadout">Loadout</button>
       <button data-tab="operator">Operator</button>
       <button data-tab="setup">Setup</button>
+      <button data-tab="news">Updates</button>
     </nav>
     <label class="callsign">CALLSIGN <input id="name" maxlength="16" placeholder="Player" autocomplete="nickname"></label>
   </header>
+
+  <div id="update" hidden><p><b>Update available</b><span>New features and fixes are ready.</span></p><button id="install">Install</button></div>
 
   <div class="tab" id="tab-play">
     <section class="modes">
@@ -86,6 +89,8 @@
       <h2>Armour pickups</h2>
       <label><input type="checkbox" id="cards"> Use printed QR cards instead of floating vests</label>
       <button id="show-card">Show armour card</button>
+      <h2>Sound</h2>
+      <label><input type="checkbox" id="music" checked> Menu music</label>
       <h2>Testing</h2>
       <label><input type="checkbox" id="testinfo"> Show detection test info</label>
     </section>
@@ -96,6 +101,7 @@
       <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
     </section>
   </div>
+  <div class="tab" id="tab-news" hidden></div>
   <p id="status" role="status"></p>
 </main>
 <section id="solo-results" class="screen" hidden>

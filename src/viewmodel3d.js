@@ -206,30 +206,15 @@ function leftArm(b, g, wrist) {
   b.limb(g, [[x - .072, y - .054, z + .031], [x, y, z]], [.037, .029], b.M.glove);
 }
 
-// Cradling the fore-end from below: palm under, fingers up the far side, thumb along the near side.
-function guardHand(b, g, { gz, gr, gy }, grip) {
-  const { limb, box, M } = b;
-  if (grip === 'vertical') {
-    const y = gy - gr - .065, z = gz + .02;
-    leftArm(b, g, [-.03, y - .012, z + .04]);
-    box(g, [.026, .085, .062], M.glove, [-.027, y, z + .006], [0, -.15, 0], .012);
-    for (let i = 0; i < 4; i++) {
-      const fy = y + .032 - i * .022;
-      limb(g, [[-.028, fy, z - .012], [-.004, fy, z - .034], [.023, fy, z - .016], [.022, fy, z + .012]], [.0125, .0118, .0105, .0095], [M.glove, M.skin, M.skin]);
-    }
-    limb(g, [[-.026, y + .036, z + .022], [.004, y + .048, z + .02], [.018, y + .05, z - .006]], [.017, .014, .011], [M.glove, M.skin]);
-    return;
-  }
-  // Back of the hand on the near side, thumb over the top, fingers curled underneath.
-  const under = gy - gr - (grip === 'angled' ? .03 : .006), side = -gr - .012;
-  leftArm(b, g, [side - .004, gy - .034, gz + .055]);
-  box(g, [.027, gr * 1.75, .1], M.glove, [side, gy - .012, gz], [0, 0, -.14], .012);
-  for (let i = 0; i < 4; i++) {
-    const z = gz + .036 - i * .026;
-    limb(g, [[side, gy - .026, z], [-gr * .55, under - .006, z - .004], [gr * .5, under - .008, z - .006], [gr + .008, gy - gr * .4, z - .006]],
-      [.0148, .0135, .012, .0102], [M.glove, M.skin, M.skin]);
-  }
-  limb(g, [[side + .002, gy + .006, gz + .036], [-gr * .8, gy + gr + .002, gz + .004], [-gr * .42, gy + gr + .012, gz - .05]], [.019, .0148, .0118], [M.glove, M.skin]);
+// Palm cupped under the fore-end, thumb along the near side. The four fingers are round
+// the far side, where the gun hides them, so they are not modelled at all.
+function guardHand(b, g, { gz, gr, gy }) {
+  const { limb, M } = b;
+  const under = gy - gr - .008, side = -gr - .008;
+  leftArm(b, g, [side - .012, under - .022, gz + .06]);
+  limb(g, [[side - .012, under - .022, gz + .06], [-gr * .5, under - .008, gz + .018], [gr * .35, under - .002, gz - .004]], [.029, .025, .019], M.glove);
+  limb(g, [[side - .008, under - .012, gz + .052], [side - .006, gy - .012, gz + .022], [side + .001, gy + .006, gz - .018], [side + .006, gy + .014, gz - .05]],
+    [.022, .0168, .0142, .0115], [M.glove, M.skin, M.skin]);
 }
 
 // Wrapped round the magazine, for carrying it during a reload.
@@ -273,7 +258,9 @@ export function disposeAll(renderer, scene) {
   renderer.forceContextLoss();
 }
 
-// Returns canvases { body, mag, left, leftmag } and where the muzzle is, as fractions of them.
+// Returns canvases { body, mag, left, leftfree, leftmag } and where the muzzle is, as fractions of them.
+// The hands are separate layers, so what they hold has to hide the parts of them behind it:
+// "left" is cut out by the gun, "leftmag" by the magazine, "leftfree" is the whole hand while it moves.
 export function renderViewmodel(loadoutIn, operatorIn) {
   const loadout = cleanLoadout(loadoutIn), operator = cleanOperator(operatorIn);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -281,10 +268,11 @@ export function renderViewmodel(loadoutIn, operatorIn) {
   camera.setViewOffset(FRAME.w, FRAME.h, 0, 0, FRAME.w, FRAME.h + FRAME.below);
   const b = builder(materials(loadout, operator));
   const groups = { mag: new THREE.Group(), body: new THREE.Group(), left: new THREE.Group(), leftmag: new THREE.Group() };
-  const info = buildGun(b, groups.body, loadout);
+  // No fore grip in this view: the hand has one good hold, on the bare fore-end.
+  const info = buildGun(b, groups.body, { ...loadout, grip: 'none' });
   buildMag(b, groups.mag, loadout);
   rightHand(b, groups.body);
-  guardHand(b, groups.left, info, loadout.grip);
+  guardHand(b, groups.left, info);
   magHand(b, groups.leftmag, loadout);
 
   const rig = new THREE.Group();
@@ -296,15 +284,26 @@ export function renderViewmodel(loadoutIn, operatorIn) {
   scene.add(rig);
 
   const out = {};
-  for (const name of Object.keys(groups)) {
-    for (const [other, group] of Object.entries(groups)) group.visible = other === name;
+  const hidden = new THREE.MeshBasicMaterial({ colorWrite: false });   // writes depth only
+  const layers = { mag: ['mag'], body: ['body'], left: ['left', 'body'], leftfree: ['left'], leftmag: ['leftmag', 'mag'] };
+  for (const [name, [shown, holds]] of Object.entries(layers)) {
+    for (const [other, group] of Object.entries(groups)) group.visible = other === shown || other === holds;
+    const swapped = [];
+    groups[holds]?.traverse(o => {
+      if (!o.isMesh) return;
+      swapped.push([o, o.material]);
+      o.material = hidden;
+      o.renderOrder = -1;
+    });
     renderer.render(scene, camera);
+    for (const [mesh, material] of swapped) { mesh.material = material; mesh.renderOrder = 0; }
     const c = document.createElement('canvas');
     c.width = FRAME.w;
     c.height = OUT;
     c.getContext('2d').drawImage(renderer.domElement, 0, -FRAME.crop);
     out[name] = c;
   }
+  hidden.dispose();
   rig.updateMatrixWorld();
   const p = groups.body.localToWorld(new THREE.Vector3(0, info.my, info.end - .06)).project(camera);
   out.muzzle = { x: (p.x + 1) / 2, y: ((1 - p.y) / 2 * (FRAME.h + FRAME.below) - FRAME.crop) / OUT };

@@ -14,7 +14,7 @@ export function createViewmodel() {
         const $ = id => document.getElementById(id);
         $('carry').replaceChildren(v.mag, v.leftmag);
         $('gun-body').replaceChildren(v.body);
-        $('lefthand').replaceChildren(v.left);
+        $('lefthand').replaceChildren(v.left, v.leftfree);
         Object.assign($('muzzle').style, { left: `${v.muzzle.x * 100}%`, top: `${v.muzzle.y * 100}%` });
         drawn = key;
       } catch (e) {

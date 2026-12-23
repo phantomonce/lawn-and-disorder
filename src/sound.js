@@ -11,6 +11,9 @@ export function unlockSound() {
   ctx.resume();
 }
 
+// For the music, which shares the one audio context.
+export const audio = () => ({ ctx, out });
+
 function render(seconds, fill) {
   const rate = ctx.sampleRate, buffer = ctx.createBuffer(1, Math.ceil(seconds * rate), rate);
   fill(buffer.getChannelData(0), rate);
@@ -113,6 +116,7 @@ function reloadSound(seconds) {
 const reloads = new Map();
 const build = () => ({
   shot: [shot(), shot(), shot()],
+  click: render(0.12, (d, rate) => { clack(d, rate, 0, 1900, 0.5); thunk(d, rate, 0, 240, 0.35); }),
   empty: render(0.15, (d, rate) => clack(d, rate, 0, 2400, 0.6)),
   armor: render(0.5, (d, rate) => {
     slide(d, rate, 0, 0.22, 1200, 0.8);
@@ -143,6 +147,7 @@ function ping(freq, seconds, volume) {
 
 export const sounds = {
   // Never quite the same twice.
+  click: () => play(bank?.click, 0.45),
   shot: (pitch = 1) => bank && play(bank.shot[Math.floor(Math.random() * 3)], 1, pitch * (0.95 + Math.random() * 0.1)),
   hit: () => ping(1500, 0.09, 0.25),
   empty: () => play(bank?.empty),

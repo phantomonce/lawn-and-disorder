@@ -21,6 +21,9 @@ body { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none
 #gun > div, #gun canvas, #muzzle { position: absolute; }
 #gun > div, #gun canvas { inset: 0; width: 100%; height: 100%; }
 #carry canvas:last-child { opacity: 0; }          /* the hand on the magazine */
+/* The holding hand is cut out to fit the gun; the whole one takes over while it moves. */
+#lefthand canvas:last-child, #gun.reloading #lefthand canvas:first-child { opacity: 0; }
+#gun.reloading #lefthand canvas:last-child { opacity: 1; }
 #gun.recoil { animation: recoil .16s ease-out; }
 @keyframes recoil { 35% { transform: translate(-49.3%, 2.9%) rotate(1.6deg) scale(1.03); } }
 #muzzle { width: 13%; transform: translate(-50%, -50%); opacity: 0; }
@@ -241,3 +244,19 @@ h1 b { display: block; background: var(--red); color: #fff; font-size: .85rem; p
 #game-type button { padding: 7px; font-size: .75rem; }
 .modes { gap: 6px; }
 #menu button.mode { padding-top: 7px; padding-bottom: 7px; }
+
+/* ---- version, updates ---- */
+h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+#version { font: 500 .55rem Chakra, monospace; letter-spacing: .08em; color: var(--dim); }
+#update { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 10px; background: #e8483f26; border: 1px solid var(--red); animation: rise .3s; }
+#update[hidden] { display: none; }
+#update b { display: block; text-transform: uppercase; font-size: .85rem; }
+#update span { font-size: .72rem; color: var(--dim); }
+#menu #install { background: var(--red); border-color: var(--red); color: #fff; padding: 9px 18px; }
+#tab-news { display: flex; flex-direction: column; gap: 10px; flex: none; }
+#tab-news[hidden] { display: none; }
+#tab-news .panel { gap: 4px; }
+#tab-news small { font: 500 .65rem Chakra, monospace; letter-spacing: .15em; color: var(--dim); }
+#tab-news ul { padding-left: 18px; font-size: .8rem; line-height: 1.5; }
+#menu #tabs button { padding-left: 8px; padding-right: 8px; }
+@media (max-width: 760px) { #menu #tabs button { letter-spacing: .08em; padding-left: 4px; padding-right: 4px; font-size: .66rem; } }

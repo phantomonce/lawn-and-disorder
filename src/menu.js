@@ -1,5 +1,6 @@
 // The menu: tabs, operator creator, loadout and the moving backdrop.
 import * as L from './loadout.js';
+import { VERSION, NOTES } from './version.js';
 import { createFace } from './face.js';
 import { gunTurntable } from './viewmodel3d.js';
 import { operatorStand } from './operator3d.js';
@@ -54,6 +55,21 @@ const TIPS = [
   'Armour starts at zero. Look around for pickups.',
   'Only aim at people who are playing.',
 ];
+
+// Patch notes, newest first.
+function drawNotes(box) {
+  box.replaceChildren(...NOTES.map((release, i) => {
+    const panel = el('section', { className: 'panel' });
+    panel.append(el('h2', { textContent: `v${release.version}` }), el('small', { textContent: `${release.date}${i ? '' : ' · this version'}` }));
+    for (const [key, title] of [['added', 'New'], ['improved', 'Improved'], ['fixed', 'Fixed']]) {
+      if (!release[key]) continue;
+      const list = el('ul');
+      list.append(...release[key].map(text => el('li', { textContent: text })));
+      panel.append(el('h3', { textContent: title }), list);
+    }
+    return panel;
+  }));
+}
 
 export function createMenu() {
   let operator = L.loadOperator(), loadout = L.loadLoadout(), tab = 'play', table = null, stand = null;
@@ -135,7 +151,7 @@ export function createMenu() {
   function open(next) {
     tab = next;
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
-    for (const name of ['play', 'operator', 'loadout', 'setup']) $(`tab-${name}`).hidden = name !== tab;
+    for (const name of ['play', 'operator', 'loadout', 'setup', 'news']) $(`tab-${name}`).hidden = name !== tab;
     // The 3D preview only exists while it can be seen: phones have few graphics contexts.
     if (tab === 'loadout' && !table) {
       try { table = gunTurntable($('turntable').appendChild(el('canvas'))); } catch (e) { console.error(e); }
@@ -151,6 +167,8 @@ export function createMenu() {
 
   for (const b of $('tabs').children) b.addEventListener('click', () => open(b.dataset.tab));
   document.querySelector('[data-go=operator]').addEventListener('click', () => open('operator'));
+  $('version').textContent = `v${VERSION}`;
+  drawNotes($('tab-news'));
   drawOperator();
   drawLoadout();
   dressStand();

@@ -13,6 +13,8 @@ import { createFace } from './face.js';
 import { createArmor, CARD_TEXT } from './armor.js';
 import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
+import { createMusic } from './music.js';
+import { registerUpdates } from './update.js';
 import { gunStats, loadLoadout, loadOperator } from './loadout.js';
 import { createViewmodel } from './viewmodel.js';
 import { createMenu } from './menu.js';
@@ -407,9 +409,31 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Registered after the detector has loaded on a first visit, so it is not downloaded twice.
+let registered = false;
 function registerWorker() {
-  navigator.serviceWorker?.register('sw.js').catch(console.error);
+  if (registered) return;
+  registered = true;
+  registerUpdates(install => {
+    $('update').hidden = false;
+    $('install').onclick = () => { $('install').disabled = true; $('install').textContent = 'Installing…'; install(); };
+  });
 }
 if (navigator.serviceWorker?.controller) registerWorker();
 // Fetched while the menu is being read, so the first tap on a mode starts quickly.
 loadDetector().catch(e => { $('status').textContent = e.message; });
+
+// Menu music and clicks. Browsers only allow sound after the first tap.
+const music = createMusic();
+const syncMusic = () => music.set($('music').checked && $('game').hidden && $('loading').hidden && !document.hidden);
+$('music').checked = localStorage.getItem('music') !== '0';
+$('music').addEventListener('change', () => { localStorage.setItem('music', $('music').checked ? '1' : '0'); syncMusic(); });
+document.addEventListener('pointerdown', () => { unlockSound(); syncMusic(); }, true);
+document.addEventListener('click', e => {
+  if (!e.target.closest?.('button') || e.target.closest('#game')) return;
+  unlockSound();
+  sounds.click();
+}, true);
+document.addEventListener('visibilitychange', syncMusic);
+// The music stops while playing and comes back with the menu, lobby or results.
+const watch = new MutationObserver(syncMusic);
+for (const id of ['game', 'loading']) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
