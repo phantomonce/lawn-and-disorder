@@ -438,3 +438,4 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 @media (orientation: portrait) { #tab-scores { display: flex; flex-direction: column; } #tab-scores[hidden] { display: none; } }
 #my-bests { list-style: none; padding: 0; }
 @media (min-width: 761px) and (max-width: 900px) { #tabs { gap: 0; } #menu #tabs button { letter-spacing: .05em; } }
+@media (max-width: 760px) and (orientation: landscape) { #menu #tabs button { letter-spacing: .02em; } }
