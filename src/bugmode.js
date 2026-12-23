@@ -61,6 +61,10 @@ export function createBugMode(layer, arrow) {
     },
 
     // Returns the name of the bug hit, or null.
+    blips: now => (view ? bugs.map(bug => {
+      const p = B.toCamera(view, B.position(bug, now));
+      return { angle: Math.atan2(p.x, p.z) * 180 / Math.PI, range: 0.6 };
+    }) : []),
     shoot(now) {
       if (!view) return null;
       const i = B.shotBug(bugs, view, now);

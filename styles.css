@@ -275,3 +275,36 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #colour-tool .row { display: flex; gap: 8px; }
 #hud #colour-tool button { position: static; border-radius: 4px; padding: 9px 14px; font-size: .8rem; }
 #colour-tool button:disabled { opacity: .5; }
+
+/* ---- match HUD: a see-through strip with a solid face block ---- */
+#hudbar { position: absolute; left: 0; right: 0; bottom: 0; height: 74px; background: linear-gradient(#0000, #05070acc); border-bottom: 2px solid #ffffff26; pointer-events: none; }
+#vitals { bottom: 10px; width: 210px; gap: 4px; font-family: Chakra, system-ui, sans-serif; }
+#vitals .who { font-weight: 700; font-size: .85rem; letter-spacing: .18em; text-transform: uppercase; border-bottom: 1px solid #fff5; padding-bottom: 2px; }
+#vitals .stat { grid-template-columns: 20px 52px 1fr; font-size: .8rem; }
+#vitals .stat b { font-size: 1.5rem; line-height: 1.1; }
+#vitals .armor b { font-size: 1rem; }
+.bar { border-radius: 0; }
+#vitals .bar div { background: #f2f4f5; -webkit-mask: repeating-linear-gradient(90deg, #000 0 17%, #0000 17% 20%); mask: repeating-linear-gradient(90deg, #000 0 17%, #0000 17% 20%); }
+#vitals .armor .bar div { background: #4db8ff; }
+#vitals .armor .bar { height: 6px; }
+#face { bottom: 0; border: 0; border-top: 3px solid var(--red); border-radius: 0; background: #14161a; filter: drop-shadow(0 0 6px #000c); }
+#hud #reload { right: max(14px, var(--sr)); bottom: 8px; width: 150px; height: 66px; border: 0; border-bottom: 2px solid #fff8; border-radius: 0; background: #0000; text-shadow: 0 2px 4px #000; }
+#reload b { display: inline; font-size: 2.8rem; line-height: 1; }
+#reload i { font-style: normal; font-size: 1.1rem; opacity: .75; }
+#reload small { display: block; font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; }
+#reload em { font-style: normal; }
+#hud #medkit { left: auto; right: max(176px, calc(var(--sr) + 164px)); bottom: 12px; width: 62px; height: 48px; border-radius: 4px; }
+#compass { position: absolute; left: 50%; top: 4px; width: 240px; margin-left: -120px; text-align: center; font-family: Chakra, monospace; text-shadow: 0 1px 3px #000; pointer-events: none; }
+#compass b { font-size: 1.05rem; }
+#compass .window { position: relative; height: 22px; overflow: hidden; -webkit-mask: linear-gradient(90deg, #0000, #000 25% 75%, #0000); mask: linear-gradient(90deg, #0000, #000 25% 75%, #0000); }
+#compass .window::after { content: ''; position: absolute; left: 50%; top: 0; width: 2px; height: 7px; margin-left: -1px; background: #ffb52e; }
+#compass .strip { position: absolute; left: 50%; top: 6px; width: 0; }
+#compass .strip span { position: absolute; transform: translateX(-50%); font-size: .7rem; font-weight: 700; }
+#compass .strip span.tick { width: 1px; height: 6px; background: #fffa; }
+#radar { position: absolute; left: max(12px, var(--sl)); top: 10px; width: 96px; height: 96px; border: 1px solid #fff6; border-radius: 50%; background: radial-gradient(circle, #0000 31px, #ffffff24 32px, #0000 33px), #0a0e12a8; pointer-events: none; }
+#radar span { position: absolute; left: 50%; top: 50%; margin: -7px -5px; border: 5px solid #0000; border-top: 0; border-bottom: 11px solid #fff; }
+#radar i { position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: #ff3b30; box-shadow: 0 0 6px #ff3b30; }
+#radar[hidden], #compass[hidden] { display: none; }
+#info { top: 56px; }
+#score { top: 76px; }
+#buddy { top: 116px; }

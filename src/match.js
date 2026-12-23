@@ -12,7 +12,7 @@ import { GUNS } from './loadout.js';
 const MAX_DAMAGE = Math.max(...Object.values(GUNS).map(g => g.damage));
 const within = (value, max) => (Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : 0);
 const LIMITS = { round: 1e6, downs: 999, yourDowns: 999, kills: 999, yourKills: 999, heals: 99, health: CONFIG.health,
-  msLeft: CONFIG.matchMs, downLeft: CONFIG.downMs, dmg: MAX_DAMAGE };
+  msLeft: CONFIG.matchMs, downLeft: CONFIG.downMs, dmg: MAX_DAMAGE, dir: 360 };
 
 // A safe copy of a message, or null if it is not one.
 function clean(msg) {
@@ -134,8 +134,9 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
     },
 
     // Target was under the crosshair when we fired.
-    shootOther() {
-      if (m.mode === 'duel' && m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: m.player.gun.damage });
+    // dir: the way we are facing, so the other phone knows where the shot came from.
+    shootOther(dir) {
+      if (m.mode === 'duel' && m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: m.player.gun.damage, ...(dir == null ? {} : { dir: Math.round(dir) }) });
     },
 
     // Co-op: a drone destroyed, a drone hit on us, a medkit for the friend.
@@ -184,7 +185,10 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
       if (msg.type === 'hello') { Object.assign(m.other, { down: false, downUntil: 0 }); beat(); }
       if (introduces) reconcile(msg, t);
       const forUs = msg.to === id && msg.round === m.round && m.phase === 'playing';
-      if (forUs && msg.type === 'hit' && m.mode === 'duel') hurt(msg.dmg, t);
+      if (forUs && msg.type === 'hit' && m.mode === 'duel') {
+        m.hitFrom = msg.dir == null ? null : (msg.dir + 180) % 360;
+        hurt(msg.dmg, t);
+      }
       if (msg.type === 'bye') {
         finish('left');
         m.other = null;

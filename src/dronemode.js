@@ -1,7 +1,7 @@
 // Draws the drones where the motion sensor says they are.
 import { CONFIG } from './config.js';
 import { basis, toCamera, angleOff } from './bugs.js';
-import { createSwarm, aimOf, size } from './drones.js';
+import { createSwarm, aimOf, size, DRONE } from './drones.js';
 import { motion } from './motion.js';
 
 const ART = `<svg viewBox="0 0 100 70">
@@ -66,6 +66,11 @@ export function createDroneMode(layer, arrow) {
       redraw(now, width, height);
       return damage;
     },
+    // Where each drone is compared with the way we are looking, for the radar.
+    blips: () => (view ? swarm.drones.map(d => {
+      const p = toCamera(view, aimOf(d, clock));
+      return { angle: Math.atan2(p.x, p.z) * 180 / Math.PI, range: d.distance / DRONE.far };
+    }) : []),
     shoot: gunDamage => view && swarm.shoot(view, clock, gunDamage),
   };
 }

@@ -216,3 +216,10 @@ test('junk instead of a message is ignored', () => {
   for (const junk of [null, 5, 'hi', [], { type: 'beat' }, { type: 'beat', from: {} }]) a.receive(junk, 0);
   assert.equal(a.other.name, 'P1');
 });
+test('a hit says which way the shooter is', () => {
+  const { peers: [a, b] } = started();
+  a.shootOther(90);
+  assert.equal(b.hitFrom, 270);
+  a.shootOther(null);
+  assert.equal(b.hitFrom, null);
+});

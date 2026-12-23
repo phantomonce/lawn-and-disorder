@@ -12,6 +12,7 @@ import { createMood } from './mood.js';
 import { createFace } from './face.js';
 import { createArmor, CARD_TEXT } from './armor.js';
 import { createColourMode } from './colourmode.js';
+import { createNavHud } from './navhud.js';
 import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
 import { createMusic } from './music.js';
@@ -27,6 +28,7 @@ const bugMode = createBugMode($('bugs'), $('arrow'));
 const droneMode = createDroneMode($('bugs'), $('arrow'));
 const armor = createArmor($('vest'), $('vest-arrow'));
 const colourMode = createColourMode($('colour-tool'), $('colour-list'), $('colour-scan'), $('colour-clear'), $('colour-note'));
+const navHud = createNavHud($('compass'), $('radar'));
 const face = createFace($('face'), loadOperator());
 const viewmodel = createViewmodel();
 const menu = createMenu();
@@ -121,6 +123,8 @@ async function play() {
   // In a duel the match owns the player, so hits from the other phone land on it.
   player = inMatch() ? match.player : R.createPlayer(performance.now(), gunStats(loadLoadout()));
   face.set(loadOperator());
+  $('callsign-hud').textContent = localStorage.getItem('name') || 'Player';
+  $('gun-hud').textContent = player.gun.name;
   viewmodel.prepare();
   $('gun').style.setProperty('--reload', `${player.gun.reloadMs}ms`);
   lastFrame = performance.now();
@@ -142,6 +146,7 @@ function quit(showMenu = true) {
   bugMode.stop();
   droneMode.stop();
   colourMode.stop();
+  navHud.stop();
   buddyHeal = null;
   $('buddy').hidden = true;
   armor.stop();
@@ -165,7 +170,7 @@ const lobby = createLobby({
   prepare: () => viewmodel.prepare(),
   startMatch(m) { match = m; mode = m.mode; play(); },
   endMatch() { quit(); match = null; },
-  damaged,
+  damaged() { navHud.ping(match.hitFrom, performance.now()); damaged(); },
   healed() { mood.on('medkit', performance.now()); sounds.armor(); },
 });
 
@@ -239,7 +244,7 @@ function shoot(now) {
     mood.on('hit', now);
     // In these modes one shot is a kill; in a duel it is when the friend goes down.
     if (mode === 'hunt' || mode === 'bugs') mood.on('kill', now);
-    if (mode === 'duel') match.shootOther();
+    if (mode === 'duel') match.shootOther(motion.compass());
     if (mode === 'hunt' || mode === 'bugs') {
       hits += 1;
       $('score').textContent = `${target.toUpperCase()} · hits ${hits}`;
@@ -358,6 +363,8 @@ function frame(now) {
   // A slow sensor may start after the warning was shown.
   if (motion.angles() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
   if (firing && !buddyHeal) shoot(now);
+  const radar = hasDrones() || mode === 'bugs' || mode === 'duel';
+  navHud.draw(now, motion.compass(), radar, hasDrones() ? droneMode.blips() : mode === 'bugs' ? bugMode.blips(now) : []);
   render(now);
 }
 
