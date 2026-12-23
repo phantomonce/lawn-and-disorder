@@ -40,3 +40,16 @@ export function createMood(now) {
 
 // 0 = unhurt … 3 = badly beaten up.
 export const damageTier = health => health > 75 ? 0 : health > 50 ? 1 : health > 25 ? 2 : 3;
+
+// Shown over the countdown when you go down.
+export const DOWN_LINES = [
+  'You DEAD, bro!', 'Ooof, eina brah!', 'Better luck, NEVER!', 'Whacked!', 'Taken care of…',
+  'Eish, you’re finished!', 'Shame, man. Just shame.', 'Ag nee, man!', 'Gone to the big braai in the sky', 'Jislaaik, that looked sore', 'Now now you’ll be back',
+  'You got mowed', 'Pushing up daisies', 'Lawn and buried', 'Compost in progress', 'Grass dismissed', 'Trimmed to size', 'Case closed. Lawn disorder.',
+  'Skill issue', 'Have you tried ducking?', 'Respawning your dignity…', 'That was on purpose, right?',
+];
+// A random one, but not the one just shown.
+export function downLine(last, random = Math.random) {
+  const pool = DOWN_LINES.filter(line => line !== last);
+  return pool[Math.floor(random() * pool.length)];
+}

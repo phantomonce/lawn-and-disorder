@@ -9,7 +9,7 @@ import { createLobby } from './lobby.js';
 import { createDroneMode } from './dronemode.js';
 import { waveFor } from './drones.js';
 import { motion } from './motion.js';
-import { createMood } from './mood.js';
+import { createMood, downLine } from './mood.js';
 import { createFace } from './face.js';
 import { createArmor, CARD_TEXT } from './armor.js';
 import { createColourMode } from './colourmode.js';
@@ -41,6 +41,7 @@ const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones', 'colour-test'].map(
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
 let aimHeld = false;
+let lastDownLine = '';
 let buddyHeal = null, played = 0;   // ms of drone game actually played
 let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false, detecting = false, lookTook = 0;
 let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
@@ -475,8 +476,10 @@ function render(now) {
     : player.medkitUntil ? 1 - (player.medkitUntil - now) / CONFIG.medkitMs : 0;
   $('medkit').style.setProperty('--progress', `${healing * 100}%`);
   face.draw(mood.pick(now, { health: player.health, down: !!player.downUntil, reloading: !!player.reloadUntil, healing: !!player.medkitUntil || !!buddyHeal }), player.health);
+  // A new line each time we go down, kept while the countdown runs.
+  if (player.downUntil && $('down').hidden) lastDownLine = downLine(lastDownLine);
   $('down').hidden = !player.downUntil;
-  if (player.downUntil) $('down').textContent = `Down · ${Math.ceil((player.downUntil - now) / 1000)}`;
+  if (player.downUntil) $('down').textContent = `${lastDownLine}\n${Math.ceil((player.downUntil - now) / 1000)}`;
   if (hasDrones()) {
     const { wave, into, need } = waveFor(teamKills());
     $('score').textContent = `Wave ${wave} · ${into}/${need}`;

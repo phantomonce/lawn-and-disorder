@@ -4,6 +4,7 @@ export const VERSION = '0.8.5';
 
 export const NOTES = [
   { version: '0.8.5', date: '23 Dec 2026',
+    added: ['22 cheeky messages when you go down, picked at random'],
     improved: ['Character menu reworked: clear sections, one-tap whole outfits, then change one item at a time'],
     fixed: ['Aiming down sights no longer throws off your aim at bugs and drones'] },
   { version: '0.8.4', date: '23 Dec 2026',

@@ -34,3 +34,12 @@ test('down beats everything; damage shows in four steps', () => {
   assert.equal(m.pick(10, { ...ok, down: true }), 'down');
   assert.deepEqual([100, 75, 50, 25].map(damageTier), [0, 1, 2, 3]);
 });
+
+test('a down line is random, never twice running, and WASTED is not one', async () => {
+  const { DOWN_LINES, downLine } = await import('../src/mood.js');
+  assert.equal(DOWN_LINES.length, 22);
+  assert.ok(!DOWN_LINES.some(l => /wasted/i.test(l)));
+  let last = '';
+  for (let i = 0; i < 300; i++) { const next = downLine(last); assert.notEqual(next, last); last = next; }
+  assert.equal(new Set(DOWN_LINES.map((_, i) => downLine('', () => (i + 0.5) / DOWN_LINES.length))).size, DOWN_LINES.length);
+});
