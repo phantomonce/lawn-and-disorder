@@ -6,7 +6,7 @@
 ## Built, not yet published (v0.8.4)
 - GPS radar setting, see-through HUD with floating head
 - Character creator
+- Aim down sights, tactical gloves, more gun detail
 
 ## Building now, in this order
-1. **Gun and hands:** tactical gloves, more gun detail, aim down sights (hold a button).
-2. **3 to 6 players** (Firebase and Direct first): Free-for-all, Team vs team, and a **scoreboard** showing each player's look.
+1. **3 to 6 players** (Firebase and Direct first): Free-for-all, Team vs team, and a **scoreboard** showing each player's look.

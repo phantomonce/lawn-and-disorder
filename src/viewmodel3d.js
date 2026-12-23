@@ -81,7 +81,8 @@ export function materials(loadout, who) {
     poly: std({ color: 0x24262a, metalness: .15, roughness: .7, bumpMap: grain(8, 90, 180), bumpScale: 1 }),
     skin: std({ color: new THREE.Color(skin), roughness: .68, bumpMap: grain(6, 100, 160), bumpScale: .6, envMapIntensity: .5 }),
     nail: std({ color: new THREE.Color(skin).offsetHSL(0, .05, .1), roughness: .3 }),
-    glove: std({ color: 0x3b3833, roughness: .85, bumpMap: grain(10, 60, 200), bumpScale: 2.5 }),
+    glove: std({ color: 0x55493a, roughness: .85, bumpMap: grain(10, 60, 200), bumpScale: 2.5 }),
+    guard: std({ color: 0x17181a, roughness: .5, metalness: .2 }),
     cloth: fabric(who.topColour),
     lens: new THREE.MeshPhysicalMaterial({ color: 0x88aacc, transparent: true, opacity: .2, roughness: .05 }),
     dot: new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
@@ -123,6 +124,13 @@ export function buildGun(b, g, loadout) {
   box(g, [.058, .05, s.rec * .68], M.poly, [0, -.052, .03]);
   box(g, [.064, .022, .09], M.dark, [0, .002, -.02]);
   tube(g, .006, .006, .03, M.body, [.034, .004, .06]);
+  // Side details: ejection port, takedown pins, magazine release, sling loop, charging handle.
+  box(g, [.004, .024, .07], M.dark, [-.032, .006, -.01], [0, 0, 0], .002);
+  box(g, [.005, .006, .066], M.body, [-.033, .022, -.01], [0, 0, 0], .002);
+  for (const z of [-s.rec / 2 + .025, s.rec / 2 - .035]) add(g, new THREE.CylinderGeometry(.006, .006, .066, 14), M.dark, [0, -.038, z], [0, 0, Math.PI / 2]);
+  box(g, [.008, .016, .016], M.body, [-.031, -.042, .016], [0, 0, 0], .003);
+  add(g, new THREE.TorusGeometry(.012, .003, 8, 20), M.body, [-.034, -.02, s.rec / 2 - .012], [0, Math.PI / 2, 0]);
+  box(g, [.07, .012, .022], M.dark, [0, .03, s.rec / 2 - .008], [0, 0, 0], .004);
   const gz = front - s.guard / 2;
   const hold = front - s.guard * .62;   // where the support hand goes: well forward, clear of the receiver
   if (s.pump) {
@@ -135,6 +143,7 @@ export function buildGun(b, g, loadout) {
     for (let z = front - .02; z > front - s.guard + .01; z -= .033) {
       box(g, [.036, .01, .016], M.dark, [0, s.guardR, z], [0, 0, 0], .002);
       box(g, [.008, .012, .018], M.dark, [-s.guardR, -.004, z], [0, 0, 0], .002);
+      box(g, [.006, .009, .022], M.dark, [-s.guardR * .72, -.004 - s.guardR * .72, z], [0, 0, -Math.PI / 4], .002);
     }
     tube(g, s.barrelR, s.barrelR, s.barrel, M.body, [0, -.004, front - s.guard - s.barrel / 2]);
   }
@@ -224,12 +233,14 @@ function rightHand(b, g) {
   limb(g, [[.085, -.172, .2], [.056, -.145, .155]], [.039, .033], M.glove);
   box(g, [.032, .092, .066], M.glove, [.034, -.118, .12], [-.32, 0, -.12], .016);
   // Trigger finger, then three round the grip: gloved at the root, bare beyond.
-  limb(g, [[.042, -.084, .1], [.028, -.07, .048], [.002, -.074, .032]], [.015, .013, .0108], [M.glove, M.skin]);
+  limb(g, [[.042, -.084, .1], [.028, -.07, .048], [.002, -.074, .032]], [.0155, .0138, .0116], M.glove);
   for (let i = 0; i < 3; i++) {
     const y = -.112 - i * .029, z = .098 + i * .01;
-    limb(g, [[.038, y + .008, z], [.022, y, z - .042], [-.022, y - .004, z - .036], [-.03, y - .004, z - .002]], [.0165, .015, .0128, .0108], [M.glove, M.skin, M.skin]);
+    limb(g, [[.038, y + .008, z], [.022, y, z - .042], [-.022, y - .004, z - .036], [-.03, y - .004, z - .002]], [.0168, .0155, .0136, .0116], M.glove);
+    box(g, [.012, .02, .022], M.guard, [.05, y + .006, z - .02], [0, .5, 0], .005);   // knuckle guard
   }
-  limb(g, [[.048, -.1, .15], [.002, -.07, .15], [-.034, -.084, .102]], [.022, .0165, .012], [M.glove, M.skin]);
+  limb(g, [[.092, -.175, .206], [.07, -.157, .175]], [.044, .042], M.guard);   // wrist strap
+  limb(g, [[.048, -.1, .15], [.002, -.07, .15], [-.034, -.084, .102]], [.022, .017, .013], M.glove);
 }
 
 // The arm that reaches the left hand, coming from the lower left.
@@ -237,6 +248,7 @@ function leftArm(b, g, wrist) {
   const [x, y, z] = wrist;
   b.limb(g, [[x - .62, y - .3, z + .2], [x - .24, y - .14, z + .07], [x - .07, y - .052, z + .03]], [.085, .05, .035], [b.M.cloth, b.M.forearm]);
   b.limb(g, [[x - .072, y - .054, z + .031], [x, y, z]], [.037, .029], b.M.glove);
+  b.limb(g, [[x - .082, y - .058, z + .034], [x - .05, y - .038, z + .022]], [.04, .037], b.M.guard);
 }
 
 // Palm cupped under the fore-end, thumb along the near side. The four fingers are round
@@ -247,7 +259,8 @@ function guardHand(b, g, { gz, gr, gy }) {
   leftArm(b, g, [side - .012, under - .022, gz + .06]);
   limb(g, [[side - .012, under - .022, gz + .06], [-gr * .5, under - .008, gz + .018], [gr * .35, under - .002, gz - .004]], [.029, .025, .019], M.glove);
   limb(g, [[side - .008, under - .012, gz + .052], [side - .006, gy - .012, gz + .022], [side + .001, gy + .006, gz - .018], [side + .006, gy + .014, gz - .05]],
-    [.022, .0168, .0142, .0115], [M.glove, M.skin, M.skin]);
+    [.022, .0172, .0148, .0122], M.glove);
+  limb(g, [[side - .014, gy - .014, gz + .026], [side - .009, gy + .002, gz - .01]], [.01, .009], M.guard);
 }
 
 // Wrapped round the magazine, for carrying it during a reload.
@@ -258,9 +271,9 @@ function magHand(b, g, loadout) {
   box(g, [.026, .08, .07], M.glove, [-x - .006, y, z + .012], [0, 0, 0], .012);
   for (let i = 0; i < 4; i++) {
     const fy = y + .03 - i * .022;
-    limb(g, [[-x - .006, fy, z - .018], [-x + .012, fy, z - .05], [x, fy, z - .046], [x + .008, fy, z - .014]], [.0128, .012, .0108, .0095], [M.glove, M.skin, M.skin]);
+    limb(g, [[-x - .006, fy, z - .018], [-x + .012, fy, z - .05], [x, fy, z - .046], [x + .008, fy, z - .014]], [.013, .0125, .0115, .0102], M.glove);
   }
-  limb(g, [[-x, y + .03, z + .036], [-.006, y + .036, z + .05], [x, y + .036, z + .03]], [.017, .014, .011], [M.glove, M.skin]);
+  limb(g, [[-x, y + .03, z + .036], [-.006, y + .036, z + .05], [x, y + .036, z + .03]], [.017, .0145, .012], M.glove);
 }
 
 export function stage(renderer, w, h, fov) {
@@ -291,7 +304,10 @@ export function disposeAll(renderer, scene) {
   renderer.forceContextLoss();
 }
 
-// Returns canvases { body, mag, left, leftfree, leftmag } and where the muzzle is, as fractions of them.
+// Height of each sight line above the middle of the receiver.
+const SIGHT = { irons: .092, reddot: .087, holo: .087 };
+
+// Returns canvases { body, mag, left, leftfree, leftmag, aim } and where the muzzle is, as fractions of them.
 // The hands are separate layers, so what they hold has to hide the parts of them behind it:
 // "left" is cut out by the gun, "leftmag" by the magazine, "leftfree" is the whole hand while it moves.
 export function renderViewmodel(loadoutIn, operatorIn) {
@@ -337,6 +353,14 @@ export function renderViewmodel(loadoutIn, operatorIn) {
     out[name] = c;
   }
   hidden.dispose();
+  const layerOf = () => {
+    const c = document.createElement('canvas');
+    c.width = FRAME.w;
+    c.height = OUT;
+    c.getContext('2d').drawImage(renderer.domElement, 0, -FRAME.crop);
+    return c;
+  };
+  const toLayer = p => ({ x: (p.x + 1) / 2, y: ((1 - p.y) / 2 * (FRAME.h + FRAME.below) - FRAME.crop) / OUT });
   rig.updateMatrixWorld();
   const p = groups.body.localToWorld(new THREE.Vector3(0, info.my, info.end - .06)).project(camera);
   const onScreen = (x, y, z) => {
@@ -347,6 +371,17 @@ export function renderViewmodel(loadoutIn, operatorIn) {
   // Where shells go in, and where the support hand rests, for the loading animation.
   out.port = onScreen(0, -.075, -.03);
   out.hold = onScreen(0, info.gy, info.gz);
+  // Aiming: the gun square behind the camera's centre line, so its sight sits on the crosshair.
+  // A scope fills the view instead, so there is nothing to draw for it.
+  if (loadout.optic !== 'scope') {
+    rig.position.set(0, -SIGHT[loadout.optic], -.42);
+    rig.rotation.set(0, 0, 0);
+    for (const [name, group] of Object.entries(groups)) group.visible = name !== 'leftmag';
+    renderer.render(scene, camera);
+    out.aim = layerOf();
+    rig.updateMatrixWorld();
+    out.aimMuzzle = toLayer(groups.body.localToWorld(new THREE.Vector3(0, info.my, info.end - .06)).project(camera));
+  }
   disposeAll(renderer, scene);
   return out;
 }

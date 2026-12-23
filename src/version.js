@@ -5,7 +5,8 @@ export const VERSION = '0.8.4';
 export const NOTES = [
   { version: '0.8.4', date: '23 Dec 2026',
     added: ['Character creator: clothes in five styles, colours and camo, hats, helmets, glasses, faces, hair, beards, scars, tattoos, face paint',
-      'Full-body view you can turn and zoom, and up to five saved characters', 'GPS radar for outdoor games, off by default (Setup)'],
+      'Full-body view you can turn and zoom, and up to five saved characters', 'Aim down sights: hold AIM. A scope zooms further',
+      'Tactical gloves and more detail on the guns', 'GPS radar for outdoor games, off by default (Setup)'],
     improved: ['See-through HUD with a floating head, sized to match the rest'] },
   { version: '0.8.3', date: '23 Dec 2026',
     improved: ['New reload sounds for every gun, without the plastic knock and washy noise',

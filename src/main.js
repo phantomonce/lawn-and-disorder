@@ -39,6 +39,7 @@ let mood = createMood(0), downed = 0;
 const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones', 'colour-test'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
+let aimHeld = false;
 let buddyHeal = null, played = 0;   // ms of drone game actually played
 let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false, detecting = false, lookTook = 0;
 let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
@@ -159,6 +160,8 @@ function quit(showMenu = true) {
   runId += 1;
   running = false;
   firing = false;
+  aimHeld = false;
+  viewmodel.aim(false);
   stopCamera(video);
   // A two-player game goes back to its room, which must stay awake.
   if (!inMatch()) release();
@@ -401,6 +404,8 @@ function render(now) {
   $('medkits').textContent = player.medkits;
   $('ammo').textContent = player.reloadUntil && !player.gun.shellMs ? '…' : player.ammo;
   $('gun').classList.toggle('reloading', !!player.reloadUntil);
+  // A reload or going down drops the gun from your eye.
+  viewmodel.aim(aimHeld && !player.reloadUntil && !player.downUntil);
   const healing = buddyHeal ? (now - buddyHeal.start) / CONFIG.medkitMs
     : player.medkitUntil ? 1 - (player.medkitUntil - now) / CONFIG.medkitMs : 0;
   $('medkit').style.setProperty('--progress', `${healing * 100}%`);
@@ -428,6 +433,7 @@ function hold(id, onDown, onUp) {
 }
 
 hold('fire', () => { if (!running) return; unlockSound(); firing = true; if (!buddyHeal) shoot(performance.now()); }, () => { firing = false; unlockSound(); });
+hold('aim', () => { if (running) aimHeld = true; }, () => { aimHeld = false; });
 hold('reload', () => { if (!running) return; unlockSound(); reload(performance.now()); });
 hold('medkit', () => { if (!running) return; unlockSound(); pressMedkit(performance.now()); }, () => { buddyHeal = null; });
 $('solo').addEventListener('click', () => choose('solo'));

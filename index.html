@@ -119,6 +119,13 @@
       </ul>
     </section>
     <section class="panel">
+      <h2>Aiming</h2>
+      <ul>
+        <li>Hold <b>AIM</b> with your left thumb to look down the sights, and fire with your right.</li>
+        <li>The view zooms in a little, and much further with the scope. Reloading lowers the gun.</li>
+      </ul>
+    </section>
+    <section class="panel">
       <h2>Radar</h2>
       <ul>
         <li>In co-op and bug modes it shows drones and bugs. A red dot also shows which way a hit came from.</li>
@@ -252,8 +259,10 @@
       <div id="gun-body"></div>
       <div id="lefthand"></div>
       <i id="shell"></i>
+      <div id="aim-view"></div>
       <svg id="muzzle" viewBox="0 0 100 100"><path d="M50 50L20 40l24-2-12-30 18 24 6-32 6 30 22-18-14 28 30 8-30 6 12 20-24-14-8 26-4-28z" fill="#ffd34d"/><circle cx="50" cy="48" r="13" fill="#fff"/></svg>
     </div>
+    <div id="scope" aria-hidden="true"></div>
     <div id="face" aria-hidden="true"></div>
     <div id="hurt"></div>
     <div id="crosshair"><i></i></div>
@@ -269,6 +278,7 @@
     <button id="medkit" aria-label="Use medkit">✚ <b id="medkits">3</b></button>
     <button id="reload" aria-label="Reload"><b id="ammo">12</b><i>/ ∞</i><small><em id="gun-hud"></em> · reload</small></button>
     <button id="fire" aria-label="Fire">FIRE</button>
+    <button id="aim" aria-label="Aim down sights (hold)">AIM</button>
     <button id="quit" aria-label="Quit to menu">✕</button>
     <p id="info"></p>
     <p id="score"></p>
