@@ -29,25 +29,52 @@ function lowpass(hz, rate) {
   return x => (y += a * (x - y));
 }
 
-// A rifle shot: supersonic crack, muzzle blast, chest thump, then echoes off the surroundings.
-function shot() {
-  return render(0.9, (d, rate) => {
-    const body = lowpass(1400, rate), tail = lowpass(650, rate), air = lowpass(5000, rate);
+// What makes each gun sound like itself. crack: the snap of the bullet; blast: the muzzle
+// bang; thump: what you feel; rumble and echoes: how far it carries. Times are in seconds.
+const GUN_SOUNDS = {
+  carbine: { seconds: 0.9, crack: [2.2, 0.004, 5000], blast: [4.5, 0.045, 1400], thump: [1.1, 0.07, 45, 130], rumble: [1.1, 0.22, 650],
+    echoes: [[0.047, 0.22], [0.113, 0.16], [0.231, 0.1]] },
+  // Small round, fast gun: a short, dry, snappy pop with the bolt rattling, and hardly any tail.
+  smg: { seconds: 0.4, crack: [1.3, 0.003, 3500], blast: [4.2, 0.022, 2600], thump: [0.55, 0.035, 90, 140], rumble: [0.4, 0.07, 1100],
+    echoes: [[0.038, 0.14], [0.089, 0.07]], action: [[0.035, 1500, 0.45], [0.07, 2300, 0.25]] },
+  // Big rifle round: a hard whip crack, a deep hit, then echoes rolling back for a long time.
+  marksman: { seconds: 2, crack: [4.2, 0.007, 6500], blast: [5.5, 0.07, 1200], thump: [1.6, 0.13, 38, 150], rumble: [1.5, 0.55, 520],
+    echoes: [[0.09, 0.3], [0.21, 0.26], [0.43, 0.2], [0.71, 0.13]] },
+  // Shotgun: a wide, low boom with little snap, followed by the pump.
+  shotgun: { seconds: 0.95, crack: [0.8, 0.006, 2500], blast: [7, 0.11, 750], thump: [1.8, 0.14, 32, 80], rumble: [1.7, 0.2, 380],
+    echoes: [[0.06, 0.2], [0.14, 0.12]], pump: [0.42, 0.58] },
+};
+
+function shot(g) {
+  return render(g.seconds, (d, rate) => {
+    const [crackGain, crackTime, airHz] = g.crack, [blastGain, blastTime, bodyHz] = g.blast;
+    const [thumpGain, thumpTime, low, drop] = g.thump, [rumbleGain, rumbleTime, tailHz] = g.rumble;
+    const body = lowpass(bodyHz, rate), tail = lowpass(tailHz, rate), air = lowpass(airHz, rate);
     let phase = 0;
     for (let i = 0; i < d.length; i++) {
       const t = i / rate, n = noise();
-      phase += 2 * Math.PI * (45 + 130 * Math.exp(-t / 0.03)) / rate;
-      const crack = (n - air(n)) * Math.exp(-t / 0.004) * 2.2;
-      const blast = body(noise()) * Math.exp(-t / 0.045) * 4.5;
-      const thump = Math.sin(phase) * Math.exp(-t / 0.07) * 1.1;
-      const rumble = tail(noise()) * Math.exp(-t / 0.22) * 1.1;
+      phase += 2 * Math.PI * (low + drop * Math.exp(-t / 0.03)) / rate;
+      const crack = (n - air(n)) * Math.exp(-t / crackTime) * crackGain;
+      const blast = body(noise()) * Math.exp(-t / blastTime) * blastGain;
+      const thump = Math.sin(phase) * Math.exp(-t / thumpTime) * thumpGain;
+      const rumble = tail(noise()) * Math.exp(-t / rumbleTime) * rumbleGain;
       d[i] = Math.tanh((crack + blast + thump + rumble) * 1.6) * 0.9;
     }
-    for (const [delay, gain] of [[0.047, 0.22], [0.113, 0.16], [0.231, 0.1]]) {
+    for (const [delay, gain] of g.echoes) {
       const gap = Math.round(delay * rate), echo = lowpass(1800, rate);
       const dry = d.slice(0, d.length - gap);
       for (let i = 0; i < dry.length; i++) d[i + gap] += echo(dry[i]) * gain;
     }
+    // The gun's own metal, added after the echoes so it stays close to the ear.
+    for (const [at, pitch, gain] of g.action ?? []) clack(d, rate, at, pitch, gain);
+    if (g.pump) {
+      const [back, forward] = g.pump;
+      slide(d, rate, back - 0.07, back, 2400, 0.7); clack(d, rate, back, 850, 0.7); thunk(d, rate, back, 160, 0.5);
+      slide(d, rate, forward - 0.07, forward, 2800, 0.7); clack(d, rate, forward, 1150, 0.8); thunk(d, rate, forward, 190, 0.55);
+    }
+    // Fade the very end, so a cut-off echo cannot tick.
+    const fade = Math.round(0.03 * rate);
+    for (let i = 0; i < fade; i++) d[d.length - 1 - i] *= i / fade;
   });
 }
 
@@ -115,7 +142,7 @@ function reloadSound(seconds) {
 
 const reloads = new Map();
 const build = () => ({
-  shot: [shot(), shot(), shot()],
+  shot: Object.fromEntries(Object.entries(GUN_SOUNDS).map(([gun, g]) => [gun, [shot(g), shot(g), shot(g)]])),
   click: render(0.12, (d, rate) => { clack(d, rate, 0, 1900, 0.5); thunk(d, rate, 0, 240, 0.35); }),
   empty: render(0.15, (d, rate) => clack(d, rate, 0, 2400, 0.6)),
   armor: render(0.5, (d, rate) => {
@@ -146,9 +173,8 @@ function ping(freq, seconds, volume) {
 }
 
 export const sounds = {
-  // Never quite the same twice.
   click: () => play(bank?.click, 0.45),
-  shot: (pitch = 1) => bank && play(bank.shot[Math.floor(Math.random() * 3)], 1, pitch * (0.95 + Math.random() * 0.1)),
+  shot: gun => bank && play((bank.shot[gun] ?? bank.shot.carbine)[Math.floor(Math.random() * 3)], 1, 0.96 + Math.random() * 0.08),
   hit: () => ping(1500, 0.09, 0.25),
   empty: () => play(bank?.empty),
   reload: (ms = 1500) => {

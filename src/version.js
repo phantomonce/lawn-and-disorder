@@ -1,8 +1,10 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.8.1';
+export const VERSION = '0.8.2';
 
 export const NOTES = [
+  { version: '0.8.2', date: '23 Dec 2026',
+    improved: ['Each gun has its own shot sound: the SMG snaps, the marksman cracks and echoes, the shotgun booms and pumps'] },
   { version: '0.8.1', date: '23 Dec 2026',
     fixed: ['Floating armour pickups and their loading ring no longer stutter', 'The screen no longer freezes while the game looks for people or animals'] },
   { version: '0.8.0', date: '23 Dec 2026',

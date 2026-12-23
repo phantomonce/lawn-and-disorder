@@ -28,7 +28,6 @@ const armor = createArmor($('vest'), $('vest-arrow'));
 const face = createFace($('face'), loadOperator());
 const viewmodel = createViewmodel();
 const menu = createMenu();
-const SHOT_PITCH = { carbine: 1, smg: 1.2, marksman: 0.82, shotgun: 0.68 };
 let mood = createMood(0), downed = 0;
 const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
@@ -223,7 +222,7 @@ function shoot(now) {
     if (!player.downUntil && player.ammo === 0) reload(now);
     return;
   }
-  sounds.shot(SHOT_PITCH[player.gun.id]);
+  sounds.shot(player.gun.id);
   $('gun').classList.remove('recoil');
   void $('gun').getBoundingClientRect();
   $('gun').classList.add('recoil');
