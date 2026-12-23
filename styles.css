@@ -224,7 +224,7 @@ h1 b { display: block; background: var(--red); color: #fff; font-size: .85rem; p
 /* Upright phone: one column, scrolled. */
 @media (orientation: portrait) {
   #menu header { flex-wrap: wrap; }
-  #tabs { order: 3; flex-basis: 100%; }
+  #tabs { order: 3; flex-basis: 100%; flex-wrap: wrap; overflow: visible; }
   .callsign { margin-left: auto; }
   #tab-play, #tab-loadout { display: flex; flex-direction: column; flex: none; }
   .stage { order: -1; height: 300px; }
@@ -259,4 +259,13 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #tab-news small { font: 500 .65rem Chakra, monospace; letter-spacing: .15em; color: var(--dim); }
 #tab-news ul { padding-left: 18px; font-size: .8rem; line-height: 1.5; }
 #menu #tabs button { padding-left: 8px; padding-right: 8px; }
+#tab-guide { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; align-content: start; flex: none; }
+#tab-guide[hidden] { display: none; }
+#tab-guide ol, #tab-guide ul { padding-left: 20px; font-size: .82rem; line-height: 1.5; }
+#tab-guide li { margin-bottom: 4px; }
+#menu #install-app { background: var(--red); border-color: var(--red); color: #fff; font-size: .68rem; padding: 8px 10px; white-space: nowrap; }
+#menu #install-app[hidden] { display: none; }
+#tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+#menu #tabs button { flex: none; white-space: nowrap; }
+@media (max-width: 1000px) { .callsign { font-size: 0; } #menu .callsign input { width: 7em; } }
 @media (max-width: 760px) { #menu #tabs button { letter-spacing: .08em; padding-left: 4px; padding-right: 4px; font-size: .66rem; } }

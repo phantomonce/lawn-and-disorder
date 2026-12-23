@@ -15,6 +15,7 @@ import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
 import { createMusic } from './music.js';
 import { registerUpdates } from './update.js';
+import { offerInstall } from './install.js';
 import { gunStats, loadLoadout, loadOperator } from './loadout.js';
 import { createViewmodel } from './viewmodel.js';
 import { createMenu } from './menu.js';
@@ -437,3 +438,8 @@ document.addEventListener('visibilitychange', syncMusic);
 // The music stops while playing and comes back with the menu, lobby or results.
 const watch = new MutationObserver(syncMusic);
 for (const id of ['game', 'loading']) watch.observe($(id), { attributes: true, attributeFilter: ['hidden'] });
+// Play it straight away where the browser lets us (the installed app on Android);
+// elsewhere it is queued and starts at the first tap.
+unlockSound();
+syncMusic();
+offerInstall($('install-app'), () => { menu.open('guide'); $('guide-install').scrollIntoView(); });

@@ -25,11 +25,13 @@
     <h1 aria-label="Lawn &amp; Disorder"><b>L&amp;D</b><small id="version"></small></h1>
     <nav id="tabs">
       <button data-tab="play" class="on">Play</button>
+      <button data-tab="guide">How to play</button>
       <button data-tab="loadout">Loadout</button>
       <button data-tab="operator">Operator</button>
       <button data-tab="setup">Setup</button>
       <button data-tab="news">Updates</button>
     </nav>
+    <button id="install-app" hidden>Install app</button>
     <label class="callsign">CALLSIGN <input id="name" maxlength="16" placeholder="Player" autocomplete="nickname"></label>
   </header>
 
@@ -66,6 +68,61 @@
         <button data-type="coop">Co-op</button>
       </div>
       <button id="create" class="cta"><small id="cta-type">1 v 1 · Duel</small>Create match</button>
+    </section>
+  </div>
+
+  <div class="tab" id="tab-guide" hidden>
+    <section class="panel">
+      <h2>Play with a friend <small>online</small></h2>
+      <p class="note">Both phones need internet.</p>
+      <ol>
+        <li>Both: on <b>Play</b>, leave the connection on <b>Firebase</b>. Both phones must show the same connection.</li>
+        <li>Host: pick <b>Duel</b> or <b>Co-op</b>, then tap <b>Create match</b>. The 4-letter room code only shows after this.</li>
+        <li>Host: give your friend the code and stay on the room screen.</li>
+        <li>Friend: type the code in <b>CODE</b> and tap <b>Join</b>.</li>
+        <li>Both: when it says Connected, tap <b>Ready</b>. The match starts.</li>
+      </ol>
+      <p class="note">Direct works the same way. Use it if Firebase will not connect.</p>
+    </section>
+    <section class="panel">
+      <h2>Play with a friend <small>no internet</small></h2>
+      <p class="note">Open the game once with internet first.</p>
+      <ol>
+        <li>Put both phones on one hotspot or Wi-Fi.</li>
+        <li>Both: choose <b>Offline</b>.</li>
+        <li>Host: tap <b>Create match</b>. A QR code shows.</li>
+        <li>Friend: tap <b>Join</b> and point the camera at the host's code. A second QR code shows.</li>
+        <li>Host: tap <b>Scan friend's code</b> and scan it.</li>
+        <li>Both: tap <b>Ready</b>.</li>
+      </ol>
+    </section>
+    <section class="panel">
+      <h2>Controls</h2>
+      <ul>
+        <li>Point the phone so the red circle is on your target, then press <b>FIRE</b>. Hold it to keep firing.</li>
+        <li>The number button bottom right reloads.</li>
+        <li><b>✚</b> uses a medkit (3 seconds). Health also creeps back after 8 seconds without damage.</li>
+        <li>Armour: turn around to find the floating vest and hold the circle on it for 2 seconds.</li>
+        <li>Down? You are back after 10 seconds.</li>
+        <li><b>✕</b> top right leaves.</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Modes</h2>
+      <ul>
+        <li><b>Target practice:</b> shoot people the camera sees.</li>
+        <li><b>Hunting:</b> animals and birds.</li>
+        <li><b>Bug hunt</b> and <b>Drone defence:</b> turn on the spot to find them. Allow motion access if asked.</li>
+        <li><b>Duel:</b> 5 minutes. Most downs wins.</li>
+        <li><b>Co-op:</b> fight drones together. To heal or revive your friend, aim at them and hold ✚ for 3 seconds. It ends if you are both down at once.</li>
+      </ul>
+    </section>
+    <section class="panel" id="guide-install">
+      <h2>Install on your phone</h2>
+      <ul>
+        <li><b>Android (Chrome):</b> tap <b>Install app</b> at the top. If nothing pops up, open the ⋮ menu and choose Add to Home screen.</li>
+        <li><b>iPhone (Safari):</b> tap Share, then Add to Home Screen.</li>
+      </ul>
     </section>
   </div>
 

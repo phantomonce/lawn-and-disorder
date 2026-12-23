@@ -1,8 +1,11 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.7.0';
+export const VERSION = '0.8.0';
 
 export const NOTES = [
+  { version: '0.8.0', date: '23 Dec 2026',
+    added: ['How to play tab', 'Install app button in the browser version'],
+    improved: ['Music starts as the installed app opens (a browser tab still needs one tap first)'] },
   { version: '0.7.0', date: '23 Dec 2026',
     added: ['Menu music', 'Button click sounds', '"Update available" banner with an Install button', 'Version number and this Updates page'],
     improved: ['The app now starts from its saved copy, so it opens faster and only changes when you install an update'],

@@ -151,7 +151,7 @@ export function createMenu() {
   function open(next) {
     tab = next;
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
-    for (const name of ['play', 'operator', 'loadout', 'setup', 'news']) $(`tab-${name}`).hidden = name !== tab;
+    for (const name of ['play', 'guide', 'operator', 'loadout', 'setup', 'news']) $(`tab-${name}`).hidden = name !== tab;
     // The 3D preview only exists while it can be seen: phones have few graphics contexts.
     if (tab === 'loadout' && !table) {
       try { table = gunTurntable($('turntable').appendChild(el('canvas'))); } catch (e) { console.error(e); }
@@ -175,6 +175,7 @@ export function createMenu() {
   scene.start();
 
   return {
+    open,
     show() {
       $('menu').hidden = false; $('backdrop').hidden = false; scene.start(); dressStand(); open(tab);
     },
