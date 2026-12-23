@@ -9,7 +9,7 @@
 - Aim down sights, tactical gloves, more gun detail
 - Free-for-all and Team vs team (3 to 6, Firebase or Direct), scoreboard, kill feed
 
-## Built, not yet published (v0.8.5)
+## Published in v0.8.5
 - Aim-down-sights offset fix, clearer character menu, random messages when you go down
 
 ## Still to do
