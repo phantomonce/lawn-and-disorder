@@ -4,6 +4,14 @@ import { cropRect, ANIMALS } from './targeting.js';
 
 const url = path => new URL(path, import.meta.url).href;
 
+// Also runs inside a worker, where there is no document.
+const blankCanvas = (size = 1) => {
+  if (typeof document === 'undefined') return new OffscreenCanvas(size, size);
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  return c;
+};
+
 // cpuOnly is used to rebuild after the GPU has failed mid-game.
 export async function createDetector({ cpuOnly = false } = {}) {
   const files = await FilesetResolver.forVisionTasks(url('../vendor/mediapipe/wasm'));
@@ -16,19 +24,19 @@ export async function createDetector({ cpuOnly = false } = {}) {
   // A GPU can load fine and still fail on the first picture, so try one before trusting it.
   const gpu = async () => {
     const m = await make('GPU');
-    const blank = document.createElement('canvas');
-    blank.width = blank.height = 320;
+    const blank = blankCanvas(320);
     m.detect(blank);
     return m;
   };
   const model = cpuOnly ? await make('CPU') : await gpu().catch(() => make('CPU'));
-  const canvas = document.createElement('canvas');
+  const canvas = blankCanvas();
   const ctx = canvas.getContext('2d');
 
   return {
     // portrait: the page is portrait but the phone is held sideways, so turn the picture upright.
     detect(video, portrait, zoom) {
-      const { x, y, size } = cropRect(video.videoWidth, video.videoHeight, zoom);
+      // A video element, or a frame already copied out of one.
+      const { x, y, size } = cropRect(video.videoWidth ?? video.width, video.videoHeight ?? video.height, zoom);
       canvas.width = canvas.height = size;
       ctx.save();
       ctx.translate(size / 2, size / 2);

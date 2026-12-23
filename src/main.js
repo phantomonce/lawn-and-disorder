@@ -2,7 +2,7 @@ import { CONFIG } from './config.js';
 import * as R from './rules.js';
 import { targetsFor, freshHit } from './targeting.js';
 import { startCamera, stopCamera, cameraLive } from './camera.js';
-import { createDetector } from './detector.js';
+import { createBackgroundDetector } from './detect-client.js';
 import { createBugMode } from './bugmode.js';
 import { createLobby } from './lobby.js';
 import { createDroneMode } from './dronemode.js';
@@ -34,7 +34,7 @@ const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
 let buddyHeal = null, played = 0;   // ms of drone game actually played
-let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false;
+let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false, detecting = false;
 let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
 
 const isPortrait = () => innerHeight > innerWidth;
@@ -54,7 +54,7 @@ function release() {
 }
 
 function loadDetector() {
-  loading ??= createDetector().then(d => { detector = d; registerWorker(); }, e => {
+  loading ??= createBackgroundDetector().then(d => { detector = d; registerWorker(); }, e => {
     loading = null;
     console.error(e);
     throw new Error(e?.message || 'Could not load the person detector. Check your connection and try again.');
@@ -183,10 +183,11 @@ let rebuilt = false;
 function detectorFailed(e) {
   console.error(e);
   passes = [];
+  detector?.close();
   detector = null;
   if (rebuilt) { $('info').textContent = 'Person detector failed. Quit and reload the game.'; return; }
   rebuilt = true;
-  createDetector({ cpuOnly: true }).then(d => { detector = d; }, detectorFailed);
+  createBackgroundDetector({ cpuOnly: true }).then(d => { detector = d; }, detectorFailed);
 }
 
 function damaged() {
@@ -283,6 +284,34 @@ function stepBuddyHeal(now) {
 // Animals can be small (birds), so hunting accepts most of the box.
 const aim = now => freshHit(passes, now, CONFIG.detectMaxAgeMs, mode === 'hunt' ? Math.min(0.1, player.gun.edge) : player.gun.edge);
 
+// One look at the camera picture. The answer comes back later; the screen keeps moving.
+async function look(now) {
+  const run = runId, using = detector;
+  detecting = true;
+  lastDetect = now;
+  try {
+    // Take turns: normal view, then zoomed in on the crosshair for distant targets.
+    pass = (pass + 1) % CONFIG.detectZooms.length;
+    const slot = pass;
+    const result = await using.detect(video, isPortrait(), CONFIG.detectZooms[slot]);
+    // The game was left, or changed, while this was being worked out.
+    if (run !== runId || !running) return;
+    result.boxes = targetsFor(mode, result.boxes, CONFIG.personScore);
+    // Stamp on arrival: on a slow phone the pass itself must not make the result stale.
+    result.at = performance.now();
+    passes[slot] = result;
+    if ($('testinfo').checked) {
+      const seen = Math.max(...passes.map(p => p?.boxes.length ?? 0));
+      $('info').textContent = `${mode === 'hunt' ? 'animals' : 'people'}: ${seen} · aim: ${aim(result.at) ? 'ON TARGET' : '-'} · detect ${Math.round(result.at - now)} ms`;
+    }
+  } catch (e) {
+    // A look that was cut off by leaving the game is not a broken detector.
+    if (run === runId && using === detector) detectorFailed(e);
+  } finally {
+    detecting = false;
+  }
+}
+
 function frame(now) {
   if (!running) return;
   // Booked first, so an error further down cannot freeze the game.
@@ -302,25 +331,7 @@ function frame(now) {
     else if ($('info').textContent.startsWith('Waiting for')) $('info').textContent = '';
   }
 
-  if (usesDetector() && detector && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) {
-    const t0 = performance.now();
-    try {
-      // Take turns: normal view, then zoomed in on the crosshair for distant targets.
-      pass = (pass + 1) % CONFIG.detectZooms.length;
-      const result = detector.detect(video, isPortrait(), CONFIG.detectZooms[pass]);
-      result.boxes = targetsFor(mode, result.boxes, CONFIG.personScore);
-      // Stamp after detecting: on a slow phone the pass itself must not make the result stale.
-      result.at = performance.now();
-      passes[pass] = result;
-      if ($('testinfo').checked) {
-        const seen = Math.max(...passes.map(p => p?.boxes.length ?? 0));
-        $('info').textContent = `${mode === 'hunt' ? 'animals' : 'people'}: ${seen} · aim: ${aim(result.at) ? 'ON TARGET' : '-'} · detect ${Math.round(result.at - t0)} ms`;
-      }
-    } catch (e) {
-      detectorFailed(e);
-    }
-    lastDetect = performance.now();
-  }
+  if (usesDetector() && detector && !detecting && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) look(now);
   if (mode === 'bugs') bugMode.update(now, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
   if (hasDrones()) {
     played += dt * 1000;

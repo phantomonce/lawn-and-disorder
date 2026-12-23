@@ -1,8 +1,10 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.8.0';
+export const VERSION = '0.8.1';
 
 export const NOTES = [
+  { version: '0.8.1', date: '23 Dec 2026',
+    fixed: ['Floating armour pickups and their loading ring no longer stutter', 'The screen no longer freezes while the game looks for people or animals'] },
   { version: '0.8.0', date: '23 Dec 2026',
     added: ['How to play tab', 'Install app button in the browser version'],
     improved: ['Music starts as the installed app opens (a browser tab still needs one tap first)'] },
