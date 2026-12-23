@@ -1,5 +1,6 @@
 // Messages relayed through Firebase Realtime Database: works on any internet connection.
 import { firebaseConfig } from '../firebase-config.js';
+import { readMessage } from './code.js';
 
 export const firebaseReady = () => !!(window.FIREBASE_CONFIG || firebaseConfig);
 
@@ -34,7 +35,8 @@ export async function connectFirebase({ code, isHost, onMessage }) {
   (await db.get(msgs)).forEach(c => { old.add(c.key); });
   const mine = new Set();
   const stop = db.onChildAdded(msgs, snap => {
-    if (!old.has(snap.key) && !mine.has(snap.key)) onMessage(JSON.parse(snap.val()));
+    const msg = !old.has(snap.key) && !mine.has(snap.key) && readMessage(snap.val());
+    if (msg) onMessage(msg);
   }, console.error);
 
   // Re-mark the room every time the link comes back.

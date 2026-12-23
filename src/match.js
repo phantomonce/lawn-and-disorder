@@ -6,6 +6,21 @@
 // side brings itself into line. The host decides when rounds start.
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
+import { GUNS } from './loadout.js';
+
+// Everything from the other phone is untrusted: its owner can change what it sends.
+const MAX_DAMAGE = Math.max(...Object.values(GUNS).map(g => g.damage));
+const within = (value, max) => (Number.isFinite(value) ? Math.min(max, Math.max(0, value)) : 0);
+const LIMITS = { round: 1e6, downs: 999, yourDowns: 999, kills: 999, yourKills: 999, heals: 99, health: CONFIG.health,
+  msLeft: CONFIG.matchMs, downLeft: CONFIG.downMs, dmg: MAX_DAMAGE };
+
+// A safe copy of a message, or null if it is not one.
+function clean(msg) {
+  if (!msg || typeof msg !== 'object' || typeof msg.from !== 'string' || !msg.from || typeof msg.type !== 'string') return null;
+  const safe = { ...msg, from: msg.from.slice(0, 16), name: typeof msg.name === 'string' ? msg.name : 'Player' };
+  for (const [key, max] of Object.entries(LIMITS)) if (key in safe) safe[key] = within(safe[key], max);
+  return safe;
+}
 
 export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gun, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
   const me = { id, name, ready: false, downs: 0, kills: 0, heals: 0 };
@@ -139,7 +154,8 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
       beat();
     },
 
-    receive(msg, t) {
+    receive(raw, t) {
+      const msg = clean(raw);
       if (!msg || msg.from === id) return;
       time = t;
       if (msg.type === 'full') {

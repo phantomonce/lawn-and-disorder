@@ -32,3 +32,11 @@ test('either zoom level can score, but only while fresh', () => {
   assert.equal(freshHit([wide, zoomed], 1400, 450, 0.2), null);
   assert.equal(freshHit([], 1000, 450, 0.2), null);
 });
+
+test('on a slow phone a sighting lasts until the next look can arrive', async () => {
+  const { freshFor, freshHit } = await import('../src/targeting.js');
+  assert.equal(freshFor(450, 0), 450);
+  const passes = [{ at: 0, size: 100, boxes: [{ x: 0, y: 0, w: 100, h: 100 }] }];
+  assert.ok(freshHit(passes, 800, freshFor(450, 700), 0.2));
+  assert.equal(freshHit(passes, 1300, freshFor(450, 700), 0.2), null);
+});

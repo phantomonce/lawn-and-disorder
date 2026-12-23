@@ -33,10 +33,10 @@ async function inWorker(cpuOnly) {
   await ask({ cpuOnly }).catch(e => { worker.terminate(); throw e; });
 
   return {
-    async detect(video, portrait, zoom) {
+    async detect(video, portrait, zoom, colours) {
       const { x, y, size } = cropRect(video.videoWidth, video.videoHeight, zoom);
       const frame = await createImageBitmap(video, x, y, size, size);
-      return ask({ frame, portrait, zoom: 1 }, TIMEOUT, [frame]);
+      return ask({ frame, portrait, zoom: 1, colours }, TIMEOUT, [frame]);
     },
     close: () => fail(new Error('Detector closed')),
   };

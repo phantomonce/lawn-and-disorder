@@ -1,6 +1,6 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
-import { targetsFor, freshHit } from './targeting.js';
+import { targetsFor, freshHit, freshFor } from './targeting.js';
 import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createBackgroundDetector } from './detect-client.js';
 import { createBugMode } from './bugmode.js';
@@ -11,6 +11,7 @@ import { motion } from './motion.js';
 import { createMood } from './mood.js';
 import { createFace } from './face.js';
 import { createArmor, CARD_TEXT } from './armor.js';
+import { createColourMode } from './colourmode.js';
 import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
 import { createMusic } from './music.js';
@@ -25,15 +26,16 @@ const video = $('video');
 const bugMode = createBugMode($('bugs'), $('arrow'));
 const droneMode = createDroneMode($('bugs'), $('arrow'));
 const armor = createArmor($('vest'), $('vest-arrow'));
+const colourMode = createColourMode($('colour-tool'), $('colour-list'), $('colour-scan'), $('colour-clear'), $('colour-note'));
 const face = createFace($('face'), loadOperator());
 const viewmodel = createViewmodel();
 const menu = createMenu();
 let mood = createMood(0), downed = 0;
-const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones'].map($);
+const modeButtons = ['solo', 'hunt', 'bugs-start', 'drones', 'colour-test'].map($);
 const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
 let buddyHeal = null, played = 0;   // ms of drone game actually played
-let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false, detecting = false;
+let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false, detecting = false, lookTook = 0;
 let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
 
 const isPortrait = () => innerHeight > innerWidth;
@@ -127,6 +129,7 @@ async function play() {
   downed = match?.other?.downs ?? 0;
   buddyHeal = null;
   played = 0;
+  if (mode === 'colour') colourMode.start();
   if (inMatch()) armor.start(performance.now(), match.cards);
   else if (mode === 'solo' || mode === 'drones') armor.start(performance.now(), $('cards').checked);
   rafId = requestAnimationFrame(frame);
@@ -138,6 +141,7 @@ async function play() {
 function quit(showMenu = true) {
   bugMode.stop();
   droneMode.stop();
+  colourMode.stop();
   buddyHeal = null;
   $('buddy').hidden = true;
   armor.stop();
@@ -228,7 +232,9 @@ function shoot(now) {
   $('gun').classList.add('recoil');
   flash('muzzle', 60);
   if (hasDrones()) return shootDrone(now);
-  const target = mode === 'bugs' ? bugMode.shoot(now) : aim(now)?.label;
+  const box = mode === 'bugs' ? null : aim(now);
+  // In the colour test a shot only counts when the shirt is recognised.
+  const target = mode === 'bugs' ? bugMode.shoot(now) : mode === 'colour' ? box && colourMode.who(box) : box?.label;
   if (target) {
     mood.on('hit', now);
     // In these modes one shot is a kill; in a duel it is when the friend goes down.
@@ -238,10 +244,12 @@ function shoot(now) {
       hits += 1;
       $('score').textContent = `${target.toUpperCase()} · hits ${hits}`;
     }
+    if (mode === 'colour') $('score').textContent = `Hit ${target}`;
     sounds.hit();
     flash('hitmark');
     navigator.vibrate?.(40);
   } else {
+    if (mode === 'colour') $('score').textContent = '';
     mood.on('miss', now);
   }
 }
@@ -281,7 +289,7 @@ function stepBuddyHeal(now) {
 }
 
 // Animals can be small (birds), so hunting accepts most of the box.
-const aim = now => freshHit(passes, now, CONFIG.detectMaxAgeMs, mode === 'hunt' ? Math.min(0.1, player.gun.edge) : player.gun.edge);
+const aim = now => freshHit(passes, now, freshFor(CONFIG.detectMaxAgeMs, lookTook), mode === 'hunt' ? Math.min(0.1, player.gun.edge) : player.gun.edge);
 
 // One look at the camera picture. The answer comes back later; the screen keeps moving.
 async function look(now) {
@@ -292,13 +300,15 @@ async function look(now) {
     // Take turns: normal view, then zoomed in on the crosshair for distant targets.
     pass = (pass + 1) % CONFIG.detectZooms.length;
     const slot = pass;
-    const result = await using.detect(video, isPortrait(), CONFIG.detectZooms[slot]);
+    const result = await using.detect(video, isPortrait(), CONFIG.detectZooms[slot], mode === 'colour');
     // The game was left, or changed, while this was being worked out.
     if (run !== runId || !running) return;
     result.boxes = targetsFor(mode, result.boxes, CONFIG.personScore);
     // Stamp on arrival: on a slow phone the pass itself must not make the result stale.
     result.at = performance.now();
+    lookTook = result.at - now;
     passes[slot] = result;
+    if (mode === 'colour') colourMode.look(result, result.at);
     if ($('testinfo').checked) {
       const seen = Math.max(...passes.map(p => p?.boxes.length ?? 0));
       $('info').textContent = `${mode === 'hunt' ? 'animals' : 'people'}: ${seen} · aim: ${aim(result.at) ? 'ON TARGET' : '-'} · detect ${Math.round(result.at - now)} ms`;
@@ -392,6 +402,7 @@ $('solo').addEventListener('click', () => choose('solo'));
 $('hunt').addEventListener('click', () => choose('hunt'));
 $('bugs-start').addEventListener('click', () => choose('bugs'));
 $('drones').addEventListener('click', () => choose('drones'));
+$('colour-test').addEventListener('click', () => choose('colour'));
 $('solo-again').addEventListener('click', () => { $('solo-results').hidden = true; choose('drones'); });
 $('solo-leave').addEventListener('click', () => { $('solo-results').hidden = true; menu.show(); });
 // Leaving a duel also leaves the room.

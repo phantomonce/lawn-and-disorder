@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://*.firebasedatabase.app; connect-src 'self' https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://0.peerjs.com wss://0.peerjs.com; frame-src https://*.firebasedatabase.app; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Lawn &amp; Disorder</title>
 <meta name="description" content="Toy-gun shooter that turns your phone camera and the real world into the game. Play solo or with a friend.">
@@ -117,6 +118,27 @@
         <li><b>Co-op:</b> fight drones together. To heal or revive your friend, aim at them and hold ✚ for 3 seconds. It ends if you are both down at once.</li>
       </ul>
     </section>
+    <section class="panel">
+      <h2>Get the best results</h2>
+      <ul>
+        <li><b>Light matters.</b> The camera struggles to find people in the dark or in shadow. Play in good, even light.</li>
+        <li>Do not aim into the sun or a bright window, and keep the lens clean.</li>
+        <li>Hold the phone steady and put the crosshair on the middle of the body.</li>
+        <li>Closer targets are easier. Far-off people and small birds are hard to hit.</li>
+        <li>Watch where you walk, and only aim at people who are playing.</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>Shirt colour scan <small>TEST</small></h2>
+      <p class="note">For the coming 3 to 6 player modes. Try it under <b>Setup</b> → <b>Test shirt colour scan</b>.</p>
+      <ul>
+        <li>Give each player a different bright shirt or bib, such as red, yellow, green, blue or pink.</li>
+        <li>Avoid black, white, grey and look-alike pairs such as red and orange.</li>
+        <li>Aim at a player's chest and tap <b>Scan</b>. Scan in the same light you will play in.</li>
+        <li>Then aim at each player: the screen says who it sees, or that it is not sure.</li>
+        <li>Shadows, dim light and distance cause wrong or unsure readings.</li>
+      </ul>
+    </section>
     <section class="panel" id="guide-install">
       <h2>Install on your phone</h2>
       <ul>
@@ -149,6 +171,7 @@
       <h2>Sound</h2>
       <label><input type="checkbox" id="music" checked> Menu music</label>
       <h2>Testing</h2>
+      <button id="colour-test">Test shirt colour scan</button>
       <label><input type="checkbox" id="testinfo"> Show detection test info</label>
     </section>
     <section class="panel">
@@ -226,6 +249,11 @@
     <button id="quit" aria-label="Quit to menu">✕</button>
     <p id="info"></p>
     <p id="score"></p>
+    <div id="colour-tool" hidden>
+      <p id="colour-note"></p>
+      <ul id="colour-list"></ul>
+      <div class="row"><button id="colour-scan">Scan Player 1</button><button id="colour-clear">Clear</button></div>
+    </div>
   </div>
 </div>
 <script type="module" src="src/main.js"></script>

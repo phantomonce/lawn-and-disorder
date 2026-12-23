@@ -10,3 +10,9 @@ export const loadScript = url => new Promise((resolve, reject) => {
   el.onerror = () => reject(new Error('Part of the game could not be downloaded. Check your connection.'));
   document.head.append(el);
 });
+
+// Text from the other phone, or null if it is too long or not a message.
+export function readMessage(text) {
+  if (typeof text !== 'string' || text.length > 1000) return null;
+  try { return JSON.parse(text); } catch { return null; }
+}

@@ -1,8 +1,12 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.8.2';
+export const VERSION = '0.8.3';
 
 export const NOTES = [
+  { version: '0.8.3', date: '23 Dec 2026',
+    added: ['Test build: shirt colour scan (Setup → Test shirt colour scan), ahead of the 3 to 6 player modes', 'How to play: tips for the best results, including that dark and shadowy places make detection harder'],
+    fixed: ['Security: the game no longer trusts what the other phone sends, and only loads from approved places',
+      'On slower phones, aim and teammate heal no longer lapse between looks'] },
   { version: '0.8.2', date: '23 Dec 2026',
     improved: ['Each gun has its own shot sound: the SMG snaps, the marksman cracks and echoes, the shotgun booms and pumps'] },
   { version: '0.8.1', date: '23 Dec 2026',

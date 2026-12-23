@@ -2,11 +2,14 @@
   "rules": {
     "rooms": {
       "$code": {
-        ".read": "auth != null",
-        "host": { ".write": "auth != null", ".validate": "newData.isBoolean()" },
+        ".read": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{4}$/)",
+        "host": {
+          ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{4}$/)",
+          ".validate": "newData.isBoolean()"
+        },
         "msgs": {
           "$msg": {
-            ".write": "auth != null",
+            ".write": "auth != null && $code.matches(/^[A-HJ-NP-Z2-9]{4}$/) && (!data.exists() || !newData.exists())",
             ".validate": "newData.isString() && newData.val().length < 1000"
           }
         }

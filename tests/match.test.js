@@ -191,3 +191,28 @@ test('"connection lost" on one phone is not shown as a win on the other', () => 
   b.tick(32000);
   assert.equal(a.result.reason, 'lost');
 });
+
+// Whatever arrives from the other phone is untrusted: it can be edited by its owner.
+const forged = (r, fields, type = 'beat') => r.peers[0].receive({ type, from: 'p1', to: 'p0', name: 'P1', phase: 'playing', round: 1, ...fields }, r.now());
+
+test('a forged hit cannot heal, or take more than the strongest gun', () => {
+  const r = started(), a = r.peers[0];
+  for (const dmg of [-500, 'lots', null, NaN]) forged(r, { dmg }, 'hit');
+  assert.equal(a.player.health, 100);
+  forged(r, { dmg: 1e9 }, 'hit');
+  assert.equal(a.player.health, 55);
+});
+test('forged numbers cannot freeze the game or break the score', () => {
+  const r = started(), a = r.peers[0];
+  a.mode = 'coop';
+  const t0 = Date.now();
+  forged(r, { heals: 1e300, kills: 'x', downs: -4, health: 1e9, downLeft: 1e12 });
+  assert.ok(Date.now() - t0 < 500);
+  assert.deepEqual([a.other.kills, a.other.downs, a.other.health], [0, 0, 100]);
+  assert.ok(a.other.downUntil <= r.now() + 10000);
+});
+test('junk instead of a message is ignored', () => {
+  const r = started(), a = r.peers[0];
+  for (const junk of [null, 5, 'hi', [], { type: 'beat' }, { type: 'beat', from: {} }]) a.receive(junk, 0);
+  assert.equal(a.other.name, 'P1');
+});

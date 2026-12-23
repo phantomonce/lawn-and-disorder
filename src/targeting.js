@@ -30,3 +30,7 @@ export function freshHit(passes, now, maxAge, edge) {
   }
   return null;
 }
+
+// Looks happen in the background, so a sighting must stay good until the next one
+// can arrive: the slower the phone, the longer.
+export const freshFor = (base, lookTook) => base + lookTook;

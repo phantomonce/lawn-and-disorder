@@ -1,5 +1,7 @@
 // No internet: the two phones swap connection details by scanning each other's QR codes,
 // then talk directly over the shared Wi-Fi or hotspot.
+import { readMessage } from './code.js';
+
 const toBase64 = bytes => btoa(String.fromCharCode(...bytes));
 const fromBase64 = text => Uint8Array.from(atob(text), c => c.charCodeAt(0));
 const through = async (bytes, stream) =>
@@ -23,7 +25,10 @@ const gathered = pc => new Promise(resolve => {
 });
 
 function link(channel, pc, onMessage, onLost) {
-  channel.addEventListener('message', e => onMessage(JSON.parse(e.data)));
+  channel.addEventListener('message', e => {
+    const msg = readMessage(e.data);
+    if (msg) onMessage(msg);
+  });
   // There is no way to reconnect without scanning again, so say when the line is gone.
   let closing = false;
   const lost = () => { if (!closing) { closing = true; onLost?.(); } };
