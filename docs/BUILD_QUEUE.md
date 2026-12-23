@@ -12,8 +12,8 @@
 ## Published in v0.8.5
 - Aim-down-sights offset fix, clearer character menu, random messages when you go down
 
-## Built, not yet published (v0.8.6)
-- High scores, leaderboards (database rules must be published first), hunting points
+## Published in v0.8.6
+- High scores, leaderboards (database rules published 23 Dec), hunting points
 
 ## Still to do
 - Test everything in v0.8.4 on real phones, especially shirt colours outdoors
