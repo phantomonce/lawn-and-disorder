@@ -5,7 +5,7 @@ The game is a static site with no server, no payments, no accounts, no uploads a
 ## Fixed
 - **Other phone trusted:** message numbers are now limited and junk is ignored. One forged message could freeze the other player's game.
 - **No Content-Security-Policy:** added to `index.html`.
-- **Database rules:** messages can no longer be edited after sending, and room codes must have the game's format. These take effect only once `database.rules.json` is published in the Firebase console.
+- **Database rules:** messages can no longer be edited after sending, and room codes must have the game's format. Published to the live database on 23 Dec 2026 and checked.
 
 ## Passed
 - No secret keys in the code or its history (the Firebase web config is public by design).
