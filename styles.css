@@ -340,3 +340,10 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #hud #reload { bottom: 9px; }
 #radar small { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; text-align: center; font: 700 .6rem Chakra, monospace; text-shadow: 0 1px 3px #000; white-space: nowrap; }
 #radar i.friend { background: #38e06a; box-shadow: 0 0 6px #38e06a; }
+
+/* ---- see-through HUD: nothing behind it, and the head floats free ---- */
+#hudbar { display: none; }
+#face { background: none; border: 0; padding: 0; filter: drop-shadow(0 2px 4px #000c); }
+#vitals .who, #vitals .stat b, #vitals .stat span, #hud #reload { text-shadow: 0 1px 3px #000, 0 0 8px #000a; }
+#vitals .bar { background: #0006; }
+#hud #medkit { background: linear-gradient(to top, #2a8f3ccc var(--progress, 0%), #0004 var(--progress, 0%)); }
