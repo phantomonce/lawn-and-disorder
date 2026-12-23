@@ -19,3 +19,4 @@ The game is a static site with no server, no payments, no accounts, no uploads a
 - There is no rate limit on creating rooms or sending messages.
 - GitHub Pages cannot send security headers, so another site could put the game in a frame.
 - With the GPS radar switched on, a player's position goes to the other phone. Over Firebase, someone who guessed the live room code could read it too. Off by default.
+- 3 to 6 players (checked 23 Dec 2026): names are shown as plain text; looks, scores, health, damage and positions from other phones are limited in `src/squadmatch.js`. Anyone with the room code is trusted as a player: a modified copy of the game could claim hits or change a shirt reading. Play with friends.

@@ -1,5 +1,9 @@
 // The "play a friend" screens: connect, wait for both to be ready, show the result.
 import { createMatch } from './match.js';
+import { createSquadMatch } from './squadmatch.js';
+import { colourName, MAX_PLAYERS } from './colour.js';
+import { loadCharacter } from './character.js';
+import { createFace } from './face.js';
 import { roomCode, playerId } from './net/code.js';
 import { connectPeer } from './net/peer.js';
 import { connectFirebase, firebaseReady } from './net/firebase.js';
@@ -12,10 +16,15 @@ import { geo } from './geo.js';
 
 const $ = id => document.getElementById(id);
 
-// app: { loadDetector(), enterFullscreen(), keepAwake(), release(), startMatch(match), endMatch(), damaged() }
+const TYPES = { duel: ['1 v 1 · Duel', 'Duel'], coop: ['2 players · Co-op', 'Co-op'], ffa: ['3 to 6 · Free-for-all', 'Free-for-all'], teams: ['3 to 6 · Team vs team', 'Teams'] };
+const TEAMS = ['Red team', 'Blue team'];
+const isSquad = type => type === 'ffa' || type === 'teams';
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+
+// app: { loadDetector(), scanShirt(name), feed(text), enterFullscreen(), keepAwake(), release(), startMatch(match), endMatch(), damaged() }
 export function createLobby(app) {
-  let gameType = localStorage.getItem('type') === 'coop' ? 'coop' : 'duel';
-  let match = null, offline = false, net = null, timer = null, attempt = 0, detectorOK = false, detectorError = '', linkLost = false, pending = null;
+  let gameType = Object.hasOwn(TYPES, localStorage.getItem('type')) ? localStorage.getItem('type') : 'duel';
+  let kind = 'duel', scanNote = '', match = null, offline = false, net = null, timer = null, attempt = 0, detectorOK = false, detectorError = '', linkLost = false, pending = null;
   const scanVideo = $('scan-video');
   const status = text => { $('lobby-status').textContent = text; };
   const show = id => {
@@ -23,8 +32,50 @@ export function createLobby(app) {
     if (id === 'menu') app.menu.show(); else app.menu.hide();
   };
 
+  // Three to six players: who is here, their shirts, teams, and the host's start button.
+  function renderSquad() {
+    const all = [match.me, ...match.players.values()];
+    $('players').replaceChildren(...all.map(p => {
+      const li = el('li');
+      const colour = p.sig ? `${colourName(p.sig)} shirt` : 'shirt not scanned';
+      li.append(el('span', { textContent: `${p.name}${p === match.me ? ' (you)' : ''} · ${match.mode === 'teams' ? `${TEAMS[p.team]} · ` : ''}${colour}${p.ready ? ' · ✔ ready' : ''}`, className: match.mode === 'teams' ? `team${p.team}` : '' }));
+      if (p !== match.me) {
+        const b = el('button', { textContent: p.sig ? 'Rescan' : 'Scan', disabled: !detectorOK });
+        b.addEventListener('click', () => scanPlayer(p));
+        li.append(b);
+      }
+      return li;
+    }));
+    $('team-pick').hidden = match.mode !== 'teams';
+    for (const [i, b] of [...$('team-pick').children].entries()) b.classList.toggle('on', match.me.team === i);
+    const waiting = match.waitingFor();
+    $('start').hidden = !match.isHost || match.phase === 'playing';
+    $('start').disabled = !!waiting;
+    $('ready').hidden = !!detectorError ? false : all.length < 2;
+    $('ready').disabled = !detectorError && (match.me.ready || !detectorOK);
+    $('ready').textContent = detectorError ? 'Retry download' : !detectorOK ? 'Loading…' : match.me.ready ? 'You are ready' : 'Ready';
+    status(detectorError || scanNote || (waiting || (match.isHost ? 'Everyone is ready. Start when you like.' : 'Waiting for the host to start…')));
+  }
+
+  async function scanPlayer(player) {
+    app.enterFullscreen();   // while this still counts as a tap
+    const current = match;
+    $('lobby').hidden = true;
+    const sig = await app.scanShirt(player.name);
+    // The match may have started, or been left, while we were aiming.
+    if (match !== current || match.phase === 'playing') return;
+    const taken = sig && match.scanned(player.id, sig);
+    scanNote = !sig ? '' : taken ? `${player.name}'s shirt is too close to ${taken}'s. One of them needs another colour.` : '';
+    show('lobby');
+    render();
+  }
+
   function render() {
     if (!match) return;
+    const squad = isSquad(kind);
+    $('start').hidden = true;
+    $('team-pick').hidden = true;
+    if (squad) return renderSquad();
     const who = p => `${p.name} ${p.ready ? '✔ ready' : ''}`;
     $('players').replaceChildren(...[match.me, match.other].filter(Boolean)
       .map(p => Object.assign(document.createElement('li'), { textContent: who(p) })));
@@ -41,14 +92,17 @@ export function createLobby(app) {
     else if (!match.other && net) status(offline ? 'Your friend left. Tap Leave and pair again.' : 'Waiting for your friend to join…');
   }
 
-  function onEvent(event) {
-    if (event === 'start') { show(null); app.startMatch(match); }
+  function onEvent(event, extra) {
+    if (event === 'start') { scanNote = ''; show(null); app.startMatch(match); }
+    if (event === 'feed') app.feed(extra);
     if (event === 'damaged') app.damaged();
     if (event === 'healed') app.healed();
-    if (event === 'full') { leave(); $('status').textContent = 'That room already has two players.'; }
+    if (event === 'full') { leave(); $('status').textContent = isSquad(kind) ? `That room already has ${MAX_PLAYERS} players.` : 'That room already has two players.'; }
     if (event === 'end') {
       app.endMatch();
       const r = match.result, coop = match.mode === 'coop';
+      $('board').hidden = !isSquad(kind);
+      if (isSquad(kind)) return showBoard(r);
       $('result-title').textContent = r.reason === 'left' ? 'Your friend left' : r.reason === 'lost' ? 'Connection lost'
         : coop ? (r.reason === 'wiped' ? 'Squad wiped' : 'You held out!')
         : r.scored > r.conceded ? 'You win!' : r.scored < r.conceded ? 'You lose' : 'Draw';
@@ -57,6 +111,23 @@ export function createLobby(app) {
         : `You downed ${r.opponent || 'your friend'} ${r.scored} × · you were downed ${r.conceded} ×`;
       show('results');
     }
+  }
+
+  // The scoreboard: everyone's look, downs they scored, times they went down.
+  function showBoard(r) {
+    const [red, blue] = r.teams, mine = r.standings.find(s => s.id === r.me);
+    $('result-title').textContent = r.reason === 'lost' ? 'Connection lost'
+      : r.mode === 'teams' ? (red === blue ? 'Draw' : `${TEAMS[red > blue ? 0 : 1]} wins`)
+      : r.standings[0].id === r.me ? 'You win!' : `${r.standings[0].name} wins`;
+    $('result-score').textContent = r.mode === 'teams' ? `Red ${red} · ${blue} Blue. You scored ${mine.scored}.` : `You scored ${mine.scored} and were downed ${mine.downs} ×`;
+    $('board').replaceChildren(...r.standings.map((s, i) => {
+      const row = el('li', { className: r.mode === 'teams' ? `team${s.team}` : '' });
+      const face = el('span', { className: 'portrait' });
+      createFace(face, s.look).draw('idle', 100);
+      row.append(el('i', { textContent: i + 1 }), face, el('b', { textContent: s.name }), el('span', { textContent: `scored ${s.scored} · downed ${s.downs} ×` }));
+      return row;
+    }));
+    show('results');
   }
 
   function loadDetector() {
@@ -70,7 +141,9 @@ export function createLobby(app) {
     // Kept for the tab, so a reload is recognised as the same player.
     const id = sessionStorage.getItem('player') || playerId();
     sessionStorage.setItem('player', id);
-    match = createMatch({ id, name, isHost, cards: $('cards').checked, mode: gameType, gun: gunStats(loadLoadout()), now: performance.now(), send, gps: () => ($('gps').checked ? geo.fix()?.pos ?? null : null), onChange: render, onEvent });
+    const common = { id, name, isHost, cards: $('cards').checked, mode: kind, gun: gunStats(loadLoadout()), now: performance.now(), send, gps: () => ($('gps').checked ? geo.fix()?.pos ?? null : null), onChange: render, onEvent };
+    match = isSquad(kind) ? createSquadMatch({ ...common, look: loadCharacter() }) : createMatch(common);
+    match.isHost = isHost;
     clearInterval(timer);
     timer = setInterval(() => match?.tick(performance.now()), 250);
   }
@@ -89,6 +162,9 @@ export function createLobby(app) {
 
   async function open(isHost) {
     const type = $('connection').value;
+    if (isHost && type === 'offline' && isSquad(gameType)) { $('status').textContent = 'Offline pairing is for two players. Pick Firebase or Direct.'; return; }
+    kind = gameType;
+    scanNote = '';
     offline = type === 'offline';
     const code = isHost ? roomCode() : $('code').value.trim().toUpperCase();
     $('status').textContent = '';
@@ -104,8 +180,19 @@ export function createLobby(app) {
     status('Connecting…');
     if (!detectorOK) loadDetector();
 
-    const onMessage = msg => !stale() && match?.receive(msg, performance.now());
-    newMatch(isHost, msg => net?.send(msg));
+    const send = msg => net?.send(msg);
+    const onMessage = msg => {
+      if (stale() || !match) return;
+      // A guest takes on the host's kind of game, whatever was picked on this phone.
+      const theirs = !isHost && msg?.type === 'beat' && Object.hasOwn(TYPES, msg.mode) ? msg.mode : null;
+      if (theirs && isSquad(theirs) !== isSquad(kind)) {
+        kind = theirs;
+        newMatch(isHost, send);
+        match.join();
+      }
+      match.receive(msg, performance.now());
+    };
+    newMatch(isHost, send);
     try {
       const made = type === 'offline' ? await pair(isHost, onMessage, stale)
         : await (type === 'firebase' ? connectFirebase : connectPeer)({ code, isHost, onMessage });
@@ -179,10 +266,10 @@ export function createLobby(app) {
   else firebaseOption.textContent += ' (not set up yet)';
   $('connection').addEventListener('change', () => { $('code').hidden = $('connection').value === 'offline'; });
   function pickType(type) {
-    gameType = type;
+    gameType = Object.hasOwn(TYPES, type) ? type : 'duel';
     localStorage.setItem('type', type);
     for (const b of $('game-type').children) b.classList.toggle('on', b.dataset.type === type);
-    $('cta-type').textContent = type === 'coop' ? '2 players · Co-op' : '1 v 1 · Duel';
+    $('cta-type').textContent = TYPES[gameType][0];
   }
   for (const b of $('game-type').children) b.addEventListener('click', () => pickType(b.dataset.type));
   pickType(gameType);
@@ -205,6 +292,8 @@ export function createLobby(app) {
     app.prepare();
     if (match === current) match.setReady(performance.now());
   });
+  $('start').addEventListener('click', () => { app.enterFullscreen(); match?.start(performance.now()); });
+  [...$('team-pick').children].forEach((b, i) => b.addEventListener('click', () => match?.setTeam(i)));
   $('again').addEventListener('click', () => { show('lobby'); $('pairing').hidden = true; render(); });
 
   return { leave };

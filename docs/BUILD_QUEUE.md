@@ -7,6 +7,7 @@
 - GPS radar setting, see-through HUD with floating head
 - Character creator
 - Aim down sights, tactical gloves, more gun detail
+- Free-for-all and Team vs team (3 to 6, Firebase or Direct), scoreboard, kill feed
 
-## Building now, in this order
-1. **3 to 6 players** (Firebase and Direct first): Free-for-all, Team vs team, and a **scoreboard** showing each player's look.
+## Still to do
+- Test everything in v0.8.4 on real phones, especially shirt colours outdoors

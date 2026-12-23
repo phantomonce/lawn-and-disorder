@@ -54,7 +54,7 @@
       </div>
     </section>
     <section class="squad">
-      <h2>Squad up <small>2 players</small></h2>
+      <h2>Squad up <small>2 to 6 players</small></h2>
       <select id="connection" aria-label="Connection type">
         <option value="direct">Direct (internet)</option>
         <option value="firebase">Firebase (internet)</option>
@@ -67,6 +67,8 @@
       <div class="row" id="game-type">
         <button data-type="duel">Duel</button>
         <button data-type="coop">Co-op</button>
+        <button data-type="ffa">Free-for-all</button>
+        <button data-type="teams">Teams</button>
       </div>
       <button id="create" class="cta"><small id="cta-type">1 v 1 · Duel</small>Create match</button>
     </section>
@@ -116,6 +118,16 @@
         <li><b>Bug hunt</b> and <b>Drone defence:</b> turn on the spot to find them. Allow motion access if asked.</li>
         <li><b>Duel:</b> 5 minutes. Most downs wins.</li>
         <li><b>Co-op:</b> fight drones together. To heal or revive your friend, aim at them and hold ✚ for 3 seconds. It ends if you are both down at once.</li>
+      </ul>
+    </section>
+    <section class="panel">
+      <h2>3 to 6 players</h2>
+      <ul>
+        <li>Pick <b>Free-for-all</b> or <b>Teams</b>, then <b>Create match</b> and share the room code. Use Firebase or Direct.</li>
+        <li>Everyone wears a clearly different colour top. In the room, tap <b>Scan</b> next to a friend and aim at their chest. Every player must be scanned once.</li>
+        <li>Each player taps <b>Ready</b>, then the host taps <b>Start match</b>.</li>
+        <li>A shot counts only when the game is sure whose shirt it is. In Teams, your own side cannot be hurt.</li>
+        <li>This is new and needs testing outdoors. Shade and similar colours make it miss.</li>
       </ul>
     </section>
     <section class="panel">
@@ -192,7 +204,7 @@
       <button id="show-card">Show armour card</button>
       <h2>Radar</h2>
       <label><input type="checkbox" id="gps"> GPS radar (outdoor games)</label>
-      <p class="note">Shares your position with the other player: in co-op all the time, in a duel when you fire. Both phones need it on to see each other. Phone GPS can be several metres out, and is poor indoors.</p>
+      <p class="note">Shares your position with the others: teammates see you all the time, opponents only when you fire. Each phone needs it on. Phone GPS can be several metres out, and is poor indoors.</p>
       <h2>Sound</h2>
       <label><input type="checkbox" id="music" checked> Menu music</label>
       <h2>Testing</h2>
@@ -229,7 +241,9 @@
     <button id="scan-next">Scan friend's code</button>
   </div>
   <p id="lobby-status" role="status"></p>
+  <div id="team-pick" class="row" hidden><button>Red team</button><button>Blue team</button></div>
   <button id="ready" hidden>Ready</button>
+  <button id="start" hidden>Start match</button>
   <button id="lobby-leave" class="quiet">Leave</button>
 </section>
 <section id="card" class="screen" hidden>
@@ -242,6 +256,7 @@
 <section id="results" class="screen" hidden>
   <h2 id="result-title"></h2>
   <p id="result-score"></p>
+  <ol id="board" hidden></ol>
   <button id="again">Back to room</button>
   <button id="results-leave" class="quiet">Main menu</button>
 </section>
@@ -263,6 +278,8 @@
       <svg id="muzzle" viewBox="0 0 100 100"><path d="M50 50L20 40l24-2-12-30 18 24 6-32 6 30 22-18-14 28 30 8-30 6 12 20-24-14-8 26-4-28z" fill="#ffd34d"/><circle cx="50" cy="48" r="13" fill="#fff"/></svg>
     </div>
     <div id="scope" aria-hidden="true"></div>
+    <p id="feed"></p>
+    <div id="scan-tool" hidden><p id="scan-text"></p><button id="scan-cancel">Cancel</button></div>
     <div id="face" aria-hidden="true"></div>
     <div id="hurt"></div>
     <div id="crosshair"><i></i></div>

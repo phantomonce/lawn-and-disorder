@@ -380,3 +380,21 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
     radial-gradient(circle at center, transparent 0 calc(var(--h) * .4), #0c0d0f calc(var(--h) * .41) calc(var(--h) * .44), #000e calc(var(--h) * .47)); }
 #scope::after { content: ''; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #ff2a2a; }
 #game.scoped #scope { display: block; }
+
+/* ---- 3 to 6 players ---- */
+#game-type { display: grid; grid-template-columns: 1fr 1fr; }
+#lobby, #results { overflow: auto; justify-content: safe center; }
+#players li { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#players button { padding: 5px 12px; font-size: .75rem; }
+.team0 { color: #ff6b62; }
+.team1 { color: #6fb6ff; }
+#team-pick button { background: #ffffff14; font-size: .8rem; padding: 8px 16px; border: 2px solid transparent; }
+#team-pick button.on:first-child { background: #b3261e; border-color: #fff; }
+#team-pick button.on:last-child { background: #1f5fa8; border-color: #fff; }
+#board { list-style: none; display: grid; gap: 6px; width: min(30rem, 100%); }
+#board li { display: grid; grid-template-columns: 1.4rem 38px 1fr auto; align-items: center; gap: 8px; text-align: left; background: #ffffff10; padding: 4px 10px; }
+#board i { font-style: normal; color: var(--dim); }
+#board .portrait, #board svg { width: 38px; height: 38px; display: block; }
+#feed { position: absolute; left: 50%; top: 102px; transform: translateX(-50%); font: 700 .8rem Chakra, monospace; white-space: nowrap; text-shadow: 0 1px 3px #000; pointer-events: none; }
+#scan-tool { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 3; text-align: center; font-weight: 800; text-shadow: 0 1px 3px #000; }
+#hud #scan-cancel { position: static; margin-top: 8px; border-radius: 8px; padding: 8px 18px; }

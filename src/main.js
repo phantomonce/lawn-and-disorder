@@ -1,6 +1,7 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
-import { targetsFor, freshHit, freshFor } from './targeting.js';
+import { targetsFor, freshHit, freshFor, isHit } from './targeting.js';
+import { average } from './colour.js';
 import { startCamera, stopCamera, cameraLive } from './camera.js';
 import { createBackgroundDetector } from './detect-client.js';
 import { createBugMode } from './bugmode.js';
@@ -46,7 +47,9 @@ let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
 
 const isPortrait = () => innerHeight > innerWidth;
 // Two-player games, the ones with drones, and the ones that need the person detector.
-const inMatch = () => mode === 'duel' || mode === 'coop';
+const isSquad = () => mode === 'ffa' || mode === 'teams';
+const inMatch = () => mode === 'duel' || mode === 'coop' || isSquad();
+let scanning = null;   // { name, sigs, done, until }
 const hasDrones = () => mode === 'drones' || mode === 'coop';
 const usesDetector = () => mode !== 'bugs' && mode !== 'drones';
 
@@ -138,6 +141,8 @@ async function play() {
   buddyHeal = null;
   played = 0;
   if (mode === 'colour') colourMode.start();
+  $('scan-tool').hidden = mode !== 'scan';
+  $('feed').textContent = '';
   if (inMatch() && $('gps').checked) geo.start(gpsFailed);
   if (inMatch()) armor.start(performance.now(), match.cards);
   else if (mode === 'solo' || mode === 'drones') armor.start(performance.now(), $('cards').checked);
@@ -176,7 +181,10 @@ const lobby = createLobby({
   keepAwake,
   release,
   prepare: () => viewmodel.prepare(),
-  startMatch(m) { match = m; mode = m.mode; play(); },
+  // A scan still open when the host starts is dropped.
+  startMatch(m) { if (scanning) { const { done } = scanning; scanning = null; done(null); } match = m; mode = m.mode; play(); },
+  scanShirt,
+  feed(line) { $('feed').textContent = line; clearTimeout($('feed').timer); $('feed').timer = setTimeout(() => { $('feed').textContent = ''; }, 4000); },
   endMatch() { quit(); match = null; },
   damaged() { navHud.ping(match.hitFrom, performance.now()); damaged(); },
   healed() { mood.on('medkit', performance.now()); sounds.armor(); },
@@ -242,6 +250,7 @@ function reload(now) {
 }
 
 function shoot(now) {
+  if (mode === 'scan') return;
   if (!R.tryFire(player, now)) {
     if (!player.downUntil && player.ammo === 0) reload(now);
     return;
@@ -253,6 +262,7 @@ function shoot(now) {
   $('gun').classList.add('recoil');
   flash('muzzle', 60);
   if (hasDrones()) return shootDrone(now);
+  if (isSquad()) return shootSquad(now);
   const box = mode === 'bugs' ? null : aim(now);
   // In the colour test a shot only counts when the shirt is recognised.
   const target = mode === 'bugs' ? bugMode.shoot(now) : mode === 'colour' ? box && colourMode.who(box) : box?.label;
@@ -273,6 +283,52 @@ function shoot(now) {
     if (mode === 'colour') $('score').textContent = '';
     mood.on('miss', now);
   }
+}
+
+// A shot counts only when the shirt under the crosshair is clearly one player's.
+function shootSquad(now) {
+  const box = aim(now), who = box && match.target(box.colour);
+  if (!who || who.friend) {
+    $('score').textContent = who ? `${who.name} is on your team` : box ? 'Not sure who that is' : '';
+    mood.on('miss', now);
+    return;
+  }
+  match.hit(who.id, motion.compass());
+  $('score').textContent = `Hit ${who.name}`;
+  mood.on('hit', now);
+  sounds.hit();
+  flash('hitmark');
+  navigator.vibrate?.(40);
+}
+
+// Reading a friend's shirt from the room screen: a few good looks, averaged.
+function scanShirt(name) {
+  return new Promise(done => {
+    endScan(null);
+    scanning = { name, sigs: [], done };
+    $('scan-text').textContent = `Aim at ${name}’s chest`;
+    mode = 'scan';
+    loadDetector().then(play).then(() => {
+      if (!running) endScan(null);
+      else if (scanning) scanning.until = performance.now() + 20000;
+    })
+      .catch(e => { console.error(e); endScan(null); });
+  });
+}
+function scanLook({ boxes, size }) {
+  const sig = isHit(boxes, size)?.colour;
+  if (!scanning || !sig) return;
+  scanning.sigs.push(sig);
+  $('scan-text').textContent = `Hold on ${scanning.name}… ${scanning.sigs.length}/4`;
+  if (scanning.sigs.length >= 4) endScan(average(scanning.sigs));
+}
+function endScan(sig) {
+  if (!scanning) return;
+  const { done } = scanning;
+  scanning = null;
+  if (mode === 'scan') quit(false);
+  keepAwake();
+  done(sig);
 }
 
 function shootDrone(now) {
@@ -321,7 +377,7 @@ async function look(now) {
     // Take turns: normal view, then zoomed in on the crosshair for distant targets.
     pass = (pass + 1) % CONFIG.detectZooms.length;
     const slot = pass;
-    const result = await using.detect(video, isPortrait(), CONFIG.detectZooms[slot], mode === 'colour');
+    const result = await using.detect(video, isPortrait(), CONFIG.detectZooms[slot], mode === 'colour' || mode === 'scan' || isSquad());
     // The game was left, or changed, while this was being worked out.
     if (run !== runId || !running) return;
     result.boxes = targetsFor(mode, result.boxes, CONFIG.personScore);
@@ -330,6 +386,7 @@ async function look(now) {
     lookTook = result.at - now;
     passes[slot] = result;
     if (mode === 'colour') colourMode.look(result, result.at);
+    if (mode === 'scan') scanLook(result);
     if ($('testinfo').checked) {
       const seen = Math.max(...passes.map(p => p?.boxes.length ?? 0));
       $('info').textContent = `${mode === 'hunt' ? 'animals' : 'people'}: ${seen} · aim: ${aim(result.at) ? 'ON TARGET' : '-'} · detect ${Math.round(result.at - now)} ms`;
@@ -348,6 +405,7 @@ function frame(now) {
   rafId = requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
+  if (scanning?.until && now > scanning.until) return endScan(null);
   const medkits = player.medkits;
   R.tick(player, now, dt);
   if (player.medkits < medkits) mood.on('medkit', now);
@@ -355,9 +413,13 @@ function frame(now) {
     portrait: isPortrait(), width: $('hud').clientWidth, height: $('hud').clientHeight });
   if (took) { R.addArmor(player, CONFIG.pickupArmor); sounds.armor(); mood.on('armor', now); }
   if (mode === 'duel' && (match.other?.downs ?? 0) > downed) { downed = match.other.downs; mood.on('kill', now); }
+  if (isSquad()) {
+    const mine = match.standings().find(s => s.id === match.me.id).scored;
+    if (mine > downed) { downed = mine; mood.on('kill', now); }
+  }
   if (inMatch()) {
     const quiet = match.silentFor(now);
-    if (quiet) $('info').textContent = `Waiting for ${match.other?.name ?? 'your friend'}… ${quiet} s`;
+    if (quiet) $('info').textContent = `Waiting for ${isSquad() ? 'the others' : match.other?.name ?? 'your friend'}… ${quiet} s`;
     else if ($('info').textContent.startsWith('Waiting for')) $('info').textContent = '';
   }
 
@@ -379,17 +441,20 @@ function frame(now) {
   // A slow sensor may start after the warning was shown.
   if (motion.angles() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
   if (firing && !buddyHeal) shoot(now);
-  const radar = hasDrones() || mode === 'bugs' || mode === 'duel';
+  const radar = hasDrones() || mode === 'bugs' || mode === 'duel' || isSquad();
   const heading = motion.compass();
   const blips = hasDrones() ? droneMode.blips() : mode === 'bugs' ? bugMode.blips(now) : [];
   let note = '';
   if (inMatch() && $('gps').checked) {
-    const mine = geo.fix(), other = match.other;
+    const mine = geo.fix();
     note = !mine ? 'GPS…' : `GPS ±${Math.round(mine.accuracy)} m`;
-    // A teammate is always shown; an opponent only just after firing.
-    if (mine && heading != null && other?.pos && (mode === 'coop' || now < other.seenUntil)) {
+    const others = isSquad() ? [...match.players.values()] : match.other ? [match.other] : [];
+    for (const other of others) {
+      const friend = mode === 'coop' || (mode === 'teams' && other.team === match.me.team);
+      // A teammate is always shown; an opponent only just after firing.
+      if (!mine || heading == null || !other.pos || !(friend || now < other.seenUntil)) continue;
       const { distance, bearing } = offset(mine.pos, other.pos);
-      blips.push({ angle: between(heading, bearing), range: distance / CONFIG.radarMetres, friend: mode === 'coop' });
+      blips.push({ angle: between(heading, bearing), range: distance / CONFIG.radarMetres, friend });
     }
   }
   navHud.draw(now, heading, radar, blips, note);
@@ -417,7 +482,13 @@ function render(now) {
     $('score').textContent = `Wave ${wave} · ${into}/${need}`;
   }
   const friend = mode === 'coop' ? match.other : null;
-  $('buddy').hidden = !friend;
+  $('buddy').hidden = !friend && !isSquad();
+  if (isSquad()) {
+    $('buddy').classList.remove('down');
+    const table = match.standings(), mine = table.find(s => s.id === match.me.id), [red, blue] = match.teamScores();
+    $('buddy').textContent = mode === 'teams' ? `Red ${red} · ${blue} Blue (you: ${mine.team ? 'Blue' : 'Red'})`
+      : `You ${mine.scored} · top ${table[0].name} ${table[0].scored}`;
+  }
   if (friend) {
     $('buddy').classList.toggle('down', !!friend.down);
     $('buddy').textContent = buddyHeal ? `Healing ${friend.name}… keep your crosshair on them`
@@ -466,7 +537,8 @@ $('gps').addEventListener('change', () => {
 });
 $('cards').checked = localStorage.getItem('cards') === '1';
 $('cards').addEventListener('change', () => localStorage.setItem('cards', $('cards').checked ? '1' : '0'));
-$('quit').addEventListener('click', () => { if (inMatch()) { quit(); match = null; lobby.leave(); } else quit(); });
+$('scan-cancel').addEventListener('click', () => endScan(null));
+$('quit').addEventListener('click', () => { if (scanning) return endScan(null); if (inMatch()) { quit(); match = null; lobby.leave(); } else quit(); });
 $('testinfo').addEventListener('change', () => { $('info').textContent = ''; });
 document.addEventListener('contextmenu', e => e.preventDefault());
 
