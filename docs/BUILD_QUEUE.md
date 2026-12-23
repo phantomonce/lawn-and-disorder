@@ -9,5 +9,8 @@
 - Aim down sights, tactical gloves, more gun detail
 - Free-for-all and Team vs team (3 to 6, Firebase or Direct), scoreboard, kill feed
 
+## Built, not yet published (v0.8.5)
+- Aim-down-sights offset fix, clearer character menu
+
 ## Still to do
 - Test everything in v0.8.4 on real phones, especially shirt colours outdoors

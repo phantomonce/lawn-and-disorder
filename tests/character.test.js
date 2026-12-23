@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { CATEGORIES, STYLES, COLOURS, SLOTS, cleanCharacter, cleanSquad, fromOldOperator } from '../src/character.js';
+import { CATEGORIES, STYLES, OUTFITS, COLOURS, SLOTS, cleanCharacter, cleanSquad, fromOldOperator } from '../src/character.js';
 
 test('every part has choices and the default is one of them', () => {
   const d = cleanCharacter();
@@ -29,4 +29,12 @@ test('a squad holds one to five characters and a valid choice', () => {
   const s = cleanSquad({ list: Array(9).fill({}), active: 7 });
   assert.equal(s.list.length, SLOTS);
   assert.equal(s.active, 0);
+});
+test('every style has a ready-made outfit that survives cleaning and matches its style', () => {
+  assert.deepEqual(Object.keys(OUTFITS), Object.keys(STYLES));
+  for (const [style, outfit] of Object.entries(OUTFITS)) {
+    const worn = cleanCharacter(outfit);
+    for (const [key, value] of Object.entries(outfit)) assert.equal(worn[key], value, `${style} ${key}`);
+    for (const key of ['top', 'bottom', 'head']) assert.equal(CATEGORIES[key].options[outfit[key]].style, style, `${style} ${key}`);
+  }
 });

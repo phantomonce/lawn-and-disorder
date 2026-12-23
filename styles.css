@@ -346,9 +346,6 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #portrait svg { width: 100%; height: 100%; overflow: visible; }
 .creator { overflow: auto; }
 #parts { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
-#groups button.on, #parts .parts button.on { border-color: var(--red); }
-#menu #parts .styles button { padding: 5px 9px; font-size: .62rem; opacity: .75; }
-#menu #parts .styles button.on { opacity: 1; }
 #char-name { width: min(100%, 260px); }
 #face .spin-fast { animation: propeller .25s linear infinite alternate; transform-origin: 50px 2px; }
 @keyframes propeller { to { transform: scaleX(.15); } }
@@ -361,6 +358,8 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 
 /* ---- aim down sights ---- */
 #aim { left: max(24px, var(--sl)); bottom: 108px; width: 76px; height: 76px; }
+/* The bug and drone layer fills the screen, so it zooms about the crosshair like the camera. */
+#bugs { position: absolute; inset: 0; pointer-events: none; }
 #video, #bugs { transition: scale .12s ease-out; }
 #game.aiming #video, #game.aiming #bugs { scale: 1.35; }
 #game.scoped #video, #game.scoped #bugs { scale: 2.2; }
@@ -398,3 +397,29 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #feed { position: absolute; left: 50%; top: 102px; transform: translateX(-50%); font: 700 .8rem Chakra, monospace; white-space: nowrap; text-shadow: 0 1px 3px #000; pointer-events: none; }
 #scan-tool { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 3; text-align: center; font-weight: 800; text-shadow: 0 1px 3px #000; }
 #hud #scan-cancel { position: static; margin-top: 8px; border-radius: 8px; padding: 8px 18px; }
+
+/* Creator: big sections on top, big item cards, then the choices for the one picked. */
+#squad-slots { align-items: center; }
+#squad-slots span { font: 700 .6rem Chakra, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
+#menu #squad-slots button { padding: 5px 10px; font-size: .65rem; }
+#groups { position: sticky; top: 0; z-index: 2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: var(--ink); padding-bottom: 6px; border-bottom: 2px solid var(--red); }
+#menu #groups button { padding: 12px 4px; font-size: .72rem; }
+#menu #groups button.on { background: var(--red); border-color: var(--red); color: #fff; }
+#parts { align-items: stretch; gap: 10px; }
+#parts h3 { margin: 2px 0 -2px; font-size: .68rem; letter-spacing: .14em; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 6px; }
+#menu #parts .cards button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px; text-align: left; text-transform: none; letter-spacing: 0; }
+.cards b { font-size: .82rem; text-transform: uppercase; }
+.cards small { font: 500 .66rem Chakra, monospace; color: var(--dim); }
+#menu #parts .outfits button { border-top: 3px solid var(--red); }
+#menu #parts .cards button.on { background: #e8483f33; border-color: var(--red); }
+#menu #parts .cards button.on small { color: var(--bone); }
+.chooser { display: flex; flex-direction: column; gap: 10px; border: 1px solid #ffffff26; border-top: 3px solid var(--red); background: #ffffff08; padding: 10px; }
+#menu .chips.options button { padding: 11px 16px; font-size: .76rem; }
+#menu .chips.options button.on { background: var(--bone); color: var(--ink); }
+@media (orientation: portrait) {
+  #look { height: 38vh; }
+  #groups { position: static; grid-template-columns: repeat(2, 1fr); }
+}
+#menu #parts .outfits button { padding: 9px 6px; min-width: 0; }
+.outfits b { font-size: .7rem; }

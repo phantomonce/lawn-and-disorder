@@ -1,8 +1,11 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.8.4';
+export const VERSION = '0.8.5';
 
 export const NOTES = [
+  { version: '0.8.5', date: '23 Dec 2026',
+    improved: ['Character menu reworked: clear sections, one-tap whole outfits, then change one item at a time'],
+    fixed: ['Aiming down sights no longer throws off your aim at bugs and drones'] },
   { version: '0.8.4', date: '23 Dec 2026',
     added: ['Free-for-all and Team vs team for 3 to 6 players, with shirt scanning, a scoreboard and a kill feed (new: needs testing outdoors)',
       'Character creator: clothes in five styles, colours and camo, hats, helmets, glasses, faces, hair, beards, scars, tattoos, face paint',

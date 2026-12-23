@@ -4,6 +4,15 @@ export const HAIR_COLOURS = { black: '#1f1a17', brown: '#4a2f1d', auburn: '#8a3f
 export const EYE_COLOURS = { brown: '#3a2114', blue: '#2f6ea8', green: '#3f7a3a', grey: '#6b747c' };
 export const STYLES = { casual: 'Casual', quirky: 'Quirky', cqb: 'CQB', military: 'Military', contractor: 'Contractor' };
 
+// A whole look in one tap; each piece can be changed afterwards.
+export const OUTFITS = {
+  casual: { top: 'tee', topColour: 'navy', bottom: 'jeans', bottomColour: 'denim', head: 'cap', headColour: 'red', glasses: 'none' },
+  quirky: { top: 'hawaiian', topColour: 'orange', bottom: 'pyjamas', bottomColour: 'lime', head: 'cone', headColour: 'orange', glasses: 'round' },
+  cqb: { top: 'assault', topColour: 'black', bottom: 'kneepads', bottomColour: 'black', head: 'assaulthelmet', headColour: 'black', glasses: 'goggles' },
+  military: { top: 'combat', topColour: 'woodland', bottom: 'fatigues', bottomColour: 'woodland', head: 'helmet', headColour: 'olive', glasses: 'none' },
+  contractor: { top: 'polo', topColour: 'black', bottom: 'cargo', bottomColour: 'tan', head: 'headset', headColour: 'tan', glasses: 'aviators' },
+};
+
 // Clothing colours: a plain colour, or camo (spots over a base).
 export const COLOURS = {
   black: { name: 'Black', base: '#22252a' }, grey: { name: 'Grey', base: '#5d6168' }, white: { name: 'White', base: '#d9d5cb' },
@@ -30,7 +39,7 @@ export const CATEGORIES = {
     none: worn('None'), cap: worn('Cap', 'casual'), beanie: worn('Beanie', 'casual'), bandana: worn('Bandana', 'quirky'),
     propeller: worn('Propeller cap', 'quirky'), cone: worn('Traffic cone', 'quirky'), assaulthelmet: worn('Assault helmet', 'cqb'),
     helmet: worn('Combat helmet', 'military'), boonie: worn('Bush hat', 'military'), headset: worn('Cap and headset', 'contractor') } },
-  glasses: { name: 'Glasses', group: 'Clothes', options: names({ none: 'None', shades: 'Shades', aviators: 'Aviators', round: 'Round', goggles: 'Goggles' }) },
+  glasses: { name: 'Eyewear', group: 'Clothes', options: names({ none: 'None', shades: 'Shades', aviators: 'Aviators', round: 'Round', goggles: 'Goggles' }) },
   face: { name: 'Face', group: 'Face', options: names({ oval: 'Oval', square: 'Square', round: 'Round' }) },
   eyes: { name: 'Eyes', group: 'Face', options: names({ brown: 'Brown', blue: 'Blue', green: 'Green', grey: 'Grey' }) },
   hair: { name: 'Hair', group: 'Face', options: names({ bald: 'Bald', buzz: 'Buzz', short: 'Short', mohawk: 'Mohawk', bob: 'Bob', ponytail: 'Ponytail', braids: 'Braids' }) },

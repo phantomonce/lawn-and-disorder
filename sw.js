@@ -1,6 +1,6 @@
 // The app runs from its saved copy and only changes when an update is installed.
 // Every release: raise VERSION here and in src/version.js. Raise BIG_CACHE when vendor/ or models/ change.
-const VERSION = '0.8.4';
+const VERSION = '0.8.5';
 const APP = `lad-app-${VERSION}`;
 const BIG_CACHE = 'lad-big-v1';
 const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png',

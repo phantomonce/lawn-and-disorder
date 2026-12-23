@@ -95,9 +95,10 @@ export function createMenu() {
     placeStand();
   }
 
-  // The creator: saved characters, then one part at a time.
-  const GROUPS = ['Body', ...new Set(Object.values(C.CATEGORIES).map(c => c.group))];
-  let group = 'Body', part = 'top', style = 'all';
+  // The creator: pick a section, then an item in it, then what to wear. One thing at a time.
+  const SECTIONS = { Clothes: 'Outfit', Face: 'Face & hair', Skin: 'Scars & ink', Body: 'Body & name' };
+  const partsOf = group => Object.entries(C.CATEGORIES).filter(([k, c]) => c.group === group && k !== 'hairColour');
+  let group = 'Clothes', part = 'top';
 
   function button(text, on, click, extra) {
     const b = el('button', { textContent: text, className: on ? 'on' : '', ...extra });
@@ -106,6 +107,12 @@ export function createMenu() {
   }
   const row = (className, kids) => { const d = el('div', { className }); d.append(...kids); return d; };
   const heading = text => el('h3', { textContent: text });
+  // A large button with a second line saying what is in it now.
+  function card(title, detail, on, click) {
+    const b = button('', on, click);
+    b.append(el('b', { textContent: title }), el('small', { textContent: detail }));
+    return b;
+  }
   function swatches(map, current, pickIt) {
     return row('chips swatches', Object.entries(map).map(([key, [name, css]]) => {
       const b = button('', key === String(current), () => pickIt(key), { title: name, ariaLabel: name });
@@ -114,20 +121,22 @@ export function createMenu() {
     }));
   }
   const clothCss = c => c.spots ? `radial-gradient(circle at 30% 35%, ${c.spots[0]} 22%, transparent 24%), radial-gradient(circle at 70% 65%, ${c.spots[2]} 26%, transparent 28%), radial-gradient(circle at 75% 20%, ${c.spots[1]} 18%, transparent 20%), ${c.base}` : c.base;
+  const named = map => Object.fromEntries(Object.entries(map).map(([k, css]) => [k, [k, css]]));
 
   function drawOperator() {
     const who = squad.list[squad.active];
-    $('squad-slots').replaceChildren(
+    $('squad-slots').replaceChildren(el('span', { textContent: 'Character' }),
       ...squad.list.map((c, i) => button(c.name, i === squad.active, () => { squad.active = i; changed(); })),
       ...(squad.list.length < C.SLOTS ? [button('+ New', false, () => {
         squad.list.push(C.cleanCharacter({ ...who, name: `Operator ${squad.list.length + 1}` }));
         squad.active = squad.list.length - 1;
         changed();
       })] : []));
-    $('groups').replaceChildren(...GROUPS.map(g => button(g, g === group, () => {
+    $('groups').replaceChildren(...Object.entries(SECTIONS).map(([g, title]) => button(title, g === group, () => {
       group = g;
-      part = Object.keys(C.CATEGORIES).find(k => C.CATEGORIES[k].group === g && !k.endsWith('Colour')) ?? part;
+      part = partsOf(g)[0]?.[0] ?? part;
       drawOperator();
+      $('parts').parentNode.scrollTop = 0;
     })));
 
     const rows = [];
@@ -135,7 +144,7 @@ export function createMenu() {
       const name = el('input', { id: 'char-name', maxLength: 16, value: who.name, autocomplete: 'off', ariaLabel: 'Character name' });
       name.addEventListener('change', () => setOperator({ name: name.value }));
       rows.push(heading('Name'), name,
-        row('chips', [['male', 'Male'], ['female', 'Female']].map(([v, t]) => button(t, who.sex === v, () => setOperator({ sex: v })))),
+        heading('Body'), row('chips options', [['male', 'Male'], ['female', 'Female']].map(([v, t]) => button(t, who.sex === v, () => setOperator({ sex: v })))),
         heading('Skin tone'), swatches(Object.fromEntries(C.SKINS.map((c, i) => [i, [`Skin tone ${i + 1}`, c]])), who.skin, i => setOperator({ skin: Number(i) })));
       if (squad.list.length > 1) rows.push(button('Delete this character', false, () => {
         if (!confirm(`Delete ${who.name}?`)) return;
@@ -144,18 +153,25 @@ export function createMenu() {
         changed();
       }, { className: 'quiet' }));
     } else {
-      const parts = Object.entries(C.CATEGORIES).filter(([k, c]) => c.group === group && k !== 'hairColour');
-      rows.push(row('chips parts', parts.map(([k, c]) => button(c.name, k === part, () => { part = k; drawOperator(); }))));
+      if (group === 'Clothes') {
+        const wearing = outfit => Object.entries(outfit).every(([k, v]) => who[k] === v);
+        rows.push(heading('Whole outfit · one tap changes everything'),
+          row('cards outfits', Object.entries(C.STYLES).map(([k, t]) => card(t, wearing(C.OUTFITS[k]) ? 'Wearing' : 'Wear all', wearing(C.OUTFITS[k]), () => setOperator(C.OUTFITS[k])))),
+          heading('Or change one item'));
+      }
+      rows.push(row('cards parts', partsOf(group).map(([k, c]) => card(c.name, c.options[who[k]].name, k === part, () => {
+        part = k;
+        drawOperator();
+        // The choices open below; bring them into view on a short screen.
+        $('parts').querySelector('.chooser').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }))));
       const cat = C.CATEGORIES[part];
-      const styled = Object.values(cat.options).some(o => o.style);
-      if (styled) rows.push(row('chips styles', Object.entries({ all: 'All', ...C.STYLES }).map(([k, t]) => button(t, k === style, () => { style = k; drawOperator(); }))));
-      // What is being worn stays in the list, whatever the style filter.
-      rows.push(row('chips options', Object.entries(cat.options)
-        .filter(([k, o]) => !styled || style === 'all' || o.style === style || k === who[part] || k === 'none')
-        .map(([k, o]) => button(o.name, who[part] === k, () => setOperator({ [part]: k })))));
-      if (cat.colour) rows.push(heading('Colour'), swatches(Object.fromEntries(Object.entries(C.COLOURS).map(([k, c]) => [k, [c.name, clothCss(c)]])), who[cat.colour], k => setOperator({ [cat.colour]: k })));
-      if (part === 'eyes') rows.push(swatches(Object.fromEntries(Object.entries(C.EYE_COLOURS).map(([k, c]) => [k, [k, c]])), who.eyes, k => setOperator({ eyes: k })));
-      if (part === 'hair' || part === 'beard') rows.push(heading('Hair colour'), swatches(Object.fromEntries(Object.entries(C.HAIR_COLOURS).map(([k, c]) => [k, [k, c]])), who.hairColour, k => setOperator({ hairColour: k })));
+      const chooser = [heading(`Choose ${cat.name.toLowerCase()}`),
+        row('chips options', Object.entries(cat.options).map(([k, o]) => button(o.name, who[part] === k, () => setOperator({ [part]: k }))))];
+      if (cat.colour) chooser.push(heading(`${cat.name} colour`), swatches(Object.fromEntries(Object.entries(C.COLOURS).map(([k, c]) => [k, [c.name, clothCss(c)]])), who[cat.colour], k => setOperator({ [cat.colour]: k })));
+      if (part === 'eyes') chooser.push(swatches(named(C.EYE_COLOURS), who.eyes, k => setOperator({ eyes: k })));
+      if (part === 'hair' || part === 'beard') chooser.push(heading('Hair colour'), swatches(named(C.HAIR_COLOURS), who.hairColour, k => setOperator({ hairColour: k })));
+      rows.push(row('chooser', chooser));
     }
     $('parts').replaceChildren(...rows);
     createFace($('portrait'), who).draw('idle', 100);
