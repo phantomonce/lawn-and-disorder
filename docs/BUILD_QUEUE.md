@@ -3,7 +3,7 @@
 ## Published in v0.8.3
 - Colour scan test, playing tips, security fixes, match HUD, compass, radar, reload sounds
 
-## Built, not yet published (v0.8.4)
+## Published in v0.8.4
 - GPS radar setting, see-through HUD with floating head
 - Character creator
 - Aim down sights, tactical gloves, more gun detail
