@@ -18,3 +18,4 @@ The game is a static site with no server, no payments, no accounts, no uploads a
 - Anyone who guesses a live 4-character room code can join or disrupt that room. Firebase sign-in is anonymous.
 - There is no rate limit on creating rooms or sending messages.
 - GitHub Pages cannot send security headers, so another site could put the game in a frame.
+- With the GPS radar switched on, a player's position goes to the other phone. Over Firebase, someone who guessed the live room code could read it too. Off by default.

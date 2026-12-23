@@ -7,6 +7,9 @@
 import { CONFIG } from './config.js';
 import * as R from './rules.js';
 import { GUNS } from './loadout.js';
+import { validPos } from './geo.js';
+
+const SEEN_MS = 3000;
 
 // Everything from the other phone is untrusted: its owner can change what it sends.
 const MAX_DAMAGE = Math.max(...Object.values(GUNS).map(g => g.damage));
@@ -18,11 +21,12 @@ const LIMITS = { round: 1e6, downs: 999, yourDowns: 999, kills: 999, yourKills: 
 function clean(msg) {
   if (!msg || typeof msg !== 'object' || typeof msg.from !== 'string' || !msg.from || typeof msg.type !== 'string') return null;
   const safe = { ...msg, from: msg.from.slice(0, 16), name: typeof msg.name === 'string' ? msg.name : 'Player' };
+  if ('pos' in safe && !validPos(safe.pos)) delete safe.pos;
   for (const [key, max] of Object.entries(LIMITS)) if (key in safe) safe[key] = within(safe[key], max);
   return safe;
 }
 
-export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gun, now, send, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
+export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gun, now, send, gps = () => null, clock = () => Date.now(), onChange = () => {}, onEvent = () => {} }) {
   const me = { id, name, ready: false, downs: 0, kills: 0, heals: 0 };
   let time = now, wasDown = false;
   const m = {
@@ -30,10 +34,13 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
     lastHeard: 0, lastPing: 0,
   };
   const out = msg => send({ ...msg, from: id });
+  // Position is shared with a teammate all the time, with an opponent only as we fire.
+  const teamPos = () => { const pos = m.mode === 'coop' && m.phase === 'playing' && gps(); return pos ? { pos } : {}; };
+  let lastShot = -Infinity;
   const msLeft = () => (m.phase === 'playing' ? Math.max(0, m.endsAt - clock()) : 0);
   const beat = (type = 'beat') => out({
     type, name: me.name, phase: m.phase, round: m.round, ready: me.ready,
-    downs: me.downs, health: m.player.health, cards: m.cards, msLeft: msLeft(), yourDowns: m.other?.downs ?? 0,
+    ...teamPos(), downs: me.downs, health: m.player.health, cards: m.cards, msLeft: msLeft(), yourDowns: m.other?.downs ?? 0,
     mode: m.mode, kills: me.kills, yourKills: m.other?.kills ?? 0, heals: me.heals, reason: m.result?.reason,
     // Time left rather than a yes or no, so old news runs out by itself.
     downLeft: m.player.downUntil ? Math.max(0, m.player.downUntil - time) : 0,
@@ -85,13 +92,14 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
   }
 
   function meet(msg, t) {
-    m.other = { id: msg.from, name: String(msg.name).slice(0, 16), ready: false, downs: msg.downs || 0, kills: msg.kills || 0, heals: msg.heals || 0, down: false, downUntil: 0 };
+    m.other = { id: msg.from, name: String(msg.name).slice(0, 16), ready: false, downs: msg.downs || 0, kills: msg.kills || 0, heals: msg.heals || 0, down: false, downUntil: 0, pos: null, seenUntil: 0 };
     m.lastHeard = t;
   }
 
   // Bring this phone into line with what the other one just said.
   function reconcile(msg, t) {
     m.other.health = msg.health;
+    if (msg.pos) m.other.pos = msg.pos;
     if (!isHost) {
       m.cards = !!msg.cards;   // the host's choices apply to the match
       m.mode = msg.mode === 'coop' ? 'coop' : 'duel';
@@ -137,6 +145,14 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
     // dir: the way we are facing, so the other phone knows where the shot came from.
     shootOther(dir) {
       if (m.mode === 'duel' && m.phase === 'playing' && m.other) out({ type: 'hit', to: m.other.id, round: m.round, dmg: m.player.gun.damage, ...(dir == null ? {} : { dir: Math.round(dir) }) });
+    },
+
+    // We pulled the trigger: in a duel this is when the opponent may see where we are.
+    fired(t) {
+      const pos = m.mode === 'duel' && m.phase === 'playing' && m.other && gps();
+      if (!pos || t - lastShot < 1000) return;
+      lastShot = t;
+      out({ type: 'shot', to: m.other.id, round: m.round, pos });
     },
 
     // Co-op: a drone destroyed, a drone hit on us, a medkit for the friend.
@@ -189,6 +205,7 @@ export function createMatch({ id, name, isHost, cards = false, mode = 'duel', gu
         m.hitFrom = msg.dir == null ? null : (msg.dir + 180) % 360;
         hurt(msg.dmg, t);
       }
+      if (forUs && msg.type === 'shot' && msg.pos) Object.assign(m.other, { pos: msg.pos, seenUntil: t + SEEN_MS });
       if (msg.type === 'bye') {
         finish('left');
         m.other = null;

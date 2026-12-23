@@ -8,6 +8,7 @@ import { drawQR, scanQR } from './qr.js';
 import { startCamera, stopCamera } from './camera.js';
 import { gunStats, loadLoadout } from './loadout.js';
 import { waveFor } from './drones.js';
+import { geo } from './geo.js';
 
 const $ = id => document.getElementById(id);
 
@@ -69,7 +70,7 @@ export function createLobby(app) {
     // Kept for the tab, so a reload is recognised as the same player.
     const id = sessionStorage.getItem('player') || playerId();
     sessionStorage.setItem('player', id);
-    match = createMatch({ id, name, isHost, cards: $('cards').checked, mode: gameType, gun: gunStats(loadLoadout()), now: performance.now(), send, onChange: render, onEvent });
+    match = createMatch({ id, name, isHost, cards: $('cards').checked, mode: gameType, gun: gunStats(loadLoadout()), now: performance.now(), send, gps: () => ($('gps').checked ? geo.fix()?.pos ?? null : null), onChange: render, onEvent });
     clearInterval(timer);
     timer = setInterval(() => match?.tick(performance.now()), 250);
   }

@@ -223,3 +223,34 @@ test('a hit says which way the shooter is', () => {
   a.shootOther(null);
   assert.equal(b.hitFrom, null);
 });
+
+function gpsRoom(mode, sharing) {
+  let t = 0;
+  const peers = [], sent = [];
+  const wire = from => msg => { sent.push(msg); peers.forEach((p, i) => i !== from && p.receive(structuredClone(msg), t)); };
+  for (let i = 0; i < 2; i++) peers.push(createMatch({ id: `p${i}`, name: `P${i}`, isHost: i === 0, mode, now: 0, send: wire(i), clock: () => t,
+    gps: () => (sharing[i] ? [-27 + i / 1000, 30.8] : null) }));
+  peers[1].join(); peers[0].setReady(0); peers[1].setReady(0);
+  return { peers, sent, at: v => { t = v; } };
+}
+test('in a duel your position is only sent when you fire', () => {
+  const { peers: [a, b], sent, at } = gpsRoom('duel', [true, true]);
+  a.tick(2000); b.tick(2000);
+  assert.equal(sent.filter(m => m.pos).length, 0);
+  at(3000); a.fired(3000);
+  assert.deepEqual(b.other.pos, [-27, 30.8]);
+  assert.ok(b.other.seenUntil > 3000);
+  a.fired(3200);
+  assert.equal(sent.filter(m => m.type === 'shot').length, 1, 'not more than once a second');
+});
+test('co-op teammates see each other all the time, but only if sharing is on', () => {
+  const { peers: [a, b] } = gpsRoom('coop', [true, false]);
+  a.tick(2000); b.tick(2000);
+  assert.deepEqual(b.other.pos, [-27, 30.8]);
+  assert.equal(a.other.pos, null);
+});
+test('a forged position is thrown away', () => {
+  const { peers: [a] } = gpsRoom('duel', [false, false]);
+  a.receive({ type: 'shot', from: 'p1', to: 'p0', round: 1, pos: [999, 'x'] }, 0);
+  assert.equal(a.other.pos, null);
+});

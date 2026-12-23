@@ -7,5 +7,6 @@ export const CONFIG = {
   bugCount: 6, cameraFovDeg: 65,
   pickupArmor: 25, pickupHoldMs: 2000, pickupEveryMs: 30000,
   streakKills: 3, streakWindowMs: 20000, missesToSulk: 4, idleMs: 60000,
+  radarMetres: 30,   // the edge of the radar
   matchMs: 300000, pingMs: 1000, quietMs: 6000, lostMs: 30000, replaceMs: 5000,
 };

@@ -52,7 +52,7 @@ export async function connectFirebase({ code, isHost, onMessage }) {
   return {
     send(msg) {
       // Shots queued while offline would all land at once on reconnect.
-      if (!online && msg.type === 'hit') return;
+      if (!online && (msg.type === 'hit' || msg.type === 'shot')) return;
       const ref = db.push(msgs);
       mine.add(ref.key);
       db.onDisconnect(ref).remove();

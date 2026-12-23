@@ -13,6 +13,8 @@ import { createFace } from './face.js';
 import { createArmor, CARD_TEXT } from './armor.js';
 import { createColourMode } from './colourmode.js';
 import { createNavHud } from './navhud.js';
+import { geo, offset } from './geo.js';
+import { between } from './nav.js';
 import { drawQR } from './qr.js';
 import { sounds, unlockSound } from './sound.js';
 import { createMusic } from './music.js';
@@ -134,6 +136,7 @@ async function play() {
   buddyHeal = null;
   played = 0;
   if (mode === 'colour') colourMode.start();
+  if (inMatch() && $('gps').checked) geo.start(gpsFailed);
   if (inMatch()) armor.start(performance.now(), match.cards);
   else if (mode === 'solo' || mode === 'drones') armor.start(performance.now(), $('cards').checked);
   rafId = requestAnimationFrame(frame);
@@ -147,6 +150,7 @@ function quit(showMenu = true) {
   droneMode.stop();
   colourMode.stop();
   navHud.stop();
+  geo.stop();
   buddyHeal = null;
   $('buddy').hidden = true;
   armor.stop();
@@ -239,6 +243,7 @@ function shoot(now) {
     return;
   }
   sounds.shot(player.gun.id);
+  if (inMatch()) match.fired(now);
   $('gun').classList.remove('recoil');
   void $('gun').getBoundingClientRect();
   $('gun').classList.add('recoil');
@@ -371,7 +376,19 @@ function frame(now) {
   if (motion.angles() && $('info').textContent.startsWith('No motion')) $('info').textContent = '';
   if (firing && !buddyHeal) shoot(now);
   const radar = hasDrones() || mode === 'bugs' || mode === 'duel';
-  navHud.draw(now, motion.compass(), radar, hasDrones() ? droneMode.blips() : mode === 'bugs' ? bugMode.blips(now) : []);
+  const heading = motion.compass();
+  const blips = hasDrones() ? droneMode.blips() : mode === 'bugs' ? bugMode.blips(now) : [];
+  let note = '';
+  if (inMatch() && $('gps').checked) {
+    const mine = geo.fix(), other = match.other;
+    note = !mine ? 'GPS…' : `GPS ±${Math.round(mine.accuracy)} m`;
+    // A teammate is always shown; an opponent only just after firing.
+    if (mine && heading != null && other?.pos && (mode === 'coop' || now < other.seenUntil)) {
+      const { distance, bearing } = offset(mine.pos, other.pos);
+      blips.push({ angle: between(heading, bearing), range: distance / CONFIG.radarMetres, friend: mode === 'coop' });
+    }
+  }
+  navHud.draw(now, heading, radar, blips, note);
   render(now);
 }
 
@@ -427,6 +444,19 @@ $('show-card').addEventListener('click', () => {
   $('card').hidden = false;
 });
 $('card-close').addEventListener('click', () => { $('card').hidden = true; menu.show(); });
+function gpsFailed(e) {
+  if (e.code !== 1) return;   // no signal yet is normal; refusal is not
+  $('gps').checked = false;
+  localStorage.setItem('gps', '0');
+  geo.stop();
+  $('status').textContent = $('info').textContent = 'Location was refused, so the GPS radar is off.';
+}
+// Asked for when it is switched on, so the question never pops up mid-match.
+$('gps').checked = localStorage.getItem('gps') === '1';
+$('gps').addEventListener('change', () => {
+  localStorage.setItem('gps', $('gps').checked ? '1' : '0');
+  if ($('gps').checked) geo.allow(gpsFailed);
+});
 $('cards').checked = localStorage.getItem('cards') === '1';
 $('cards').addEventListener('change', () => localStorage.setItem('cards', $('cards').checked ? '1' : '0'));
 $('quit').addEventListener('click', () => { if (inMatch()) { quit(); match = null; lobby.leave(); } else quit(); });

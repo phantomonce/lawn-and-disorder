@@ -330,3 +330,13 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   58% { opacity: 1; transform: translate(-50%, -20%) rotate(75deg); }
   66%, 100% { opacity: 0; transform: translate(30%, -60%) rotate(80deg); }
 }
+
+/* ---- solid bottom bar, with the face block sized to it ---- */
+#hudbar { height: 84px; background: #14161a; border-bottom: 0; border-top: 2px solid #3a3f47; }
+#hudbar, #vitals, #face, #hud #medkit, #hud #reload { z-index: 2; }
+#vitals { bottom: 6px; }
+#face { width: 80px; max-width: none; height: 82px; aspect-ratio: auto; margin-left: -40px; padding: 4px; border-top-width: 2px; background: #1d2026; filter: none; border-left: 2px solid #3a3f47; border-right: 2px solid #3a3f47; }
+#hud #medkit { bottom: 18px; }
+#hud #reload { bottom: 9px; }
+#radar small { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; text-align: center; font: 700 .6rem Chakra, monospace; text-shadow: 0 1px 3px #000; white-space: nowrap; }
+#radar i.friend { background: #38e06a; box-shadow: 0 0 6px #38e06a; }
