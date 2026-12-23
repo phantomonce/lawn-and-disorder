@@ -1,6 +1,9 @@
 // The menu: tabs, operator creator, loadout and the moving backdrop.
 import * as L from './loadout.js';
 import * as C from './character.js';
+import { BOARDS, best } from './scores.js';
+import { topScores } from './net/leaderboard.js';
+import { firebaseReady } from './net/firebase.js';
 import { VERSION, NOTES } from './version.js';
 import { createFace } from './face.js';
 import { gunTurntable } from './viewmodel3d.js';
@@ -221,15 +224,45 @@ export function createMenu() {
     table?.set(loadout);
   }
 
+  // Your own bests from this phone, and the public boards.
+  let boardShown = 'bugs', asked = 0;
+  async function drawScores() {
+    const mine = [...Object.entries(BOARDS).map(([k, b]) => [b.name, best(k)]), ['Hunting (points)', best('hunt')]];
+    $('my-bests').replaceChildren(...mine.map(([title, score]) => el('li', { textContent: `${title}: ${score || '-'}` })));
+    $('board-pick').replaceChildren(...Object.entries(BOARDS).map(([k, b]) => {
+      const pickBoard = el('button', { textContent: b.name, className: k === boardShown ? 'on' : '' });
+      pickBoard.addEventListener('click', () => { boardShown = k; drawScores(); });
+      return pickBoard;
+    }));
+    $('top').replaceChildren();
+    if (!firebaseReady()) { $('board-note').textContent = 'The online board is not set up.'; return; }
+    const mineAsk = ++asked;
+    $('board-note').textContent = 'Loading…';
+    try {
+      const top = await topScores(boardShown);
+      if (mineAsk !== asked) return;
+      $('board-note').textContent = top.length ? '' : 'No scores yet. Be the first.';
+      $('top').replaceChildren(...top.map((entry, i) => {
+        const line = el('li', { className: entry.mine ? 'mine' : '' });
+        line.append(el('i', { textContent: i + 1 }), el('span', { textContent: entry.name }), el('b', { textContent: entry.score }));
+        return line;
+      }));
+    } catch (e) {
+      console.error(e);
+      if (mineAsk === asked) $('board-note').textContent = 'Could not load the leaderboard. Check your internet connection.';
+    }
+  }
+
   function open(next) {
     tab = next;
     for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === tab);
-    for (const name of ['play', 'guide', 'operator', 'loadout', 'setup', 'news']) $(`tab-${name}`).hidden = name !== tab;
+    for (const name of ['play', 'guide', 'operator', 'scores', 'loadout', 'setup', 'news']) $(`tab-${name}`).hidden = name !== tab;
     // The 3D preview only exists while it can be seen: phones have few graphics contexts.
     if (tab === 'loadout' && !table) {
       try { table = gunTurntable($('turntable').appendChild(el('canvas'))); } catch (e) { console.error(e); }
       table?.set(loadout);
     } else if (tab !== 'loadout') closeTable();
+    if (tab === 'scores') drawScores();
     placeStand();
   }
   function closeTable() {

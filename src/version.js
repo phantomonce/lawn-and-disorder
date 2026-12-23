@@ -1,8 +1,11 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.8.5';
+export const VERSION = '0.8.6';
 
 export const NOTES = [
+  { version: '0.8.6', date: '23 Dec 2026',
+    added: ['High scores, with online leaderboards for Bug hunt, Drone defence and Drone co-op (your name is only shown if you tick the box)', 'Hunting points by animal'],
+    improved: ['Bug hunt is now a 2-minute round'] },
   { version: '0.8.5', date: '23 Dec 2026',
     added: ['22 cheeky messages when you go down, picked at random'],
     improved: ['Character menu reworked: clear sections, one-tap whole outfits, then change one item at a time'],

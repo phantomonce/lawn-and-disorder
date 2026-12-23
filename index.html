@@ -29,6 +29,7 @@
       <button data-tab="guide">How to play</button>
       <button data-tab="loadout">Loadout</button>
       <button data-tab="operator">Character</button>
+      <button data-tab="scores">Scores</button>
       <button data-tab="setup">Setup</button>
       <button data-tab="news">Updates</button>
     </nav>
@@ -121,6 +122,14 @@
       </ul>
     </section>
     <section class="panel">
+      <h2>High scores</h2>
+      <ul>
+        <li><b>Bug hunt</b> is a 2-minute round. <b>Drone</b> scores are drones destroyed; in co-op it is the two of you together.</li>
+        <li>Tick the box on a result screen to put your callsign and best on the public <b>Scores</b> board. It is off until you do. Do not use your real full name.</li>
+        <li><b>Hunting</b> gives points by animal: bird 5, cat 10, dog 15, sheep 25, cow 35, horse 40, zebra 50, bear 60, giraffe 75, elephant 100. The same kind counts again after 5 seconds. These stay on your phone.</li>
+      </ul>
+    </section>
+    <section class="panel">
       <h2>3 to 6 players</h2>
       <ul>
         <li>Pick <b>Free-for-all</b> or <b>Teams</b>, then <b>Create match</b> and share the room code. Use Firebase or Direct.</li>
@@ -188,6 +197,20 @@
     </section>
   </div>
 
+  <div class="tab" id="tab-scores" hidden>
+    <section class="panel">
+      <h2>Your bests</h2>
+      <ul id="my-bests"></ul>
+    </section>
+    <section class="panel">
+      <h2>Leaderboard</h2>
+      <div class="chips" id="board-pick"></div>
+      <p id="board-note" class="note" role="status"></p>
+      <ol id="top"></ol>
+      <p class="note">Scores are sent by each phone and cannot be proved, so treat the board as friendly bragging.</p>
+    </section>
+  </div>
+
   <div class="tab" id="tab-loadout" hidden>
     <section id="loadout-weapons"></section>
     <section class="bench">
@@ -224,6 +247,9 @@
 <section id="solo-results" class="screen" hidden>
   <h2 id="solo-title"></h2>
   <p id="solo-score"></p>
+  <p id="solo-best"></p>
+  <label id="solo-share-row"><input type="checkbox" id="solo-share"> Show my name and best scores on the public leaderboard</label>
+  <p id="solo-posted" class="note" role="status"></p>
   <div class="row"><button id="solo-again">Play again</button><button id="solo-leave">Menu</button></div>
 </section>
 <div id="loading" hidden>
@@ -257,6 +283,11 @@
   <h2 id="result-title"></h2>
   <p id="result-score"></p>
   <ol id="board" hidden></ol>
+  <div id="coop-score" hidden>
+  <p id="result-best"></p>
+  <label id="result-share-row"><input type="checkbox" id="result-share"> Show my name and best scores on the public leaderboard</label>
+  <p id="result-posted" class="note" role="status"></p>
+  </div>
   <button id="again">Back to room</button>
   <button id="results-leave" class="quiet">Main menu</button>
 </section>

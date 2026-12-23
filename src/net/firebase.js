@@ -4,7 +4,8 @@ import { readMessage } from './code.js';
 
 export const firebaseReady = () => !!(window.FIREBASE_CONFIG || firebaseConfig);
 
-export async function connectFirebase({ code, isHost, onMessage }) {
+// Signed in without an account: Firebase gives this phone an anonymous id.
+export async function openFirebase() {
   const [{ initializeApp, getApps }, auth, db] = await Promise.all([
     import('../../vendor/firebase/firebase-app.js'),
     import('../../vendor/firebase/firebase-auth.js'),
@@ -21,9 +22,13 @@ export async function connectFirebase({ code, isHost, onMessage }) {
     auth.connectAuthEmulator(session, `http://${emu.host}:${emu.auth}`, { disableWarnings: true });
     db.connectDatabaseEmulator(database, emu.host, emu.database);
   }
-  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Could not reach Firebase. Check your internet connection.')), 20000));
+  const { user } = await auth.signInAnonymously(session);
+  return { db, database, uid: user.uid };
+}
 
-  await Promise.race([auth.signInAnonymously(session), timeout]);
+export async function connectFirebase({ code, isHost, onMessage }) {
+  const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('Could not reach Firebase. Check your internet connection.')), 20000));
+  const { db, database } = await Promise.race([openFirebase(), timeout]);
   const room = db.ref(database, `rooms/${code}`);
   const host = db.child(room, 'host'), msgs = db.child(room, 'msgs');
   const existing = await Promise.race([db.get(host), timeout]);

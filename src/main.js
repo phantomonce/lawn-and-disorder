@@ -25,6 +25,9 @@ import { gunStats, loadLoadout } from './loadout.js';
 import { loadCharacter } from './character.js';
 import { createViewmodel } from './viewmodel.js';
 import { createMenu } from './menu.js';
+import { BOARDS, createBag, best, record } from './scores.js';
+import { postScore } from './net/leaderboard.js';
+import { firebaseReady } from './net/firebase.js';
 
 const $ = id => document.getElementById(id);
 const video = $('video');
@@ -42,6 +45,7 @@ const setBusy = busy => modeButtons.forEach(b => { b.disabled = busy; });
 let detector, player, running = false, firing = false, wakeLock;
 let aimHeld = false;
 let lastDownLine = '';
+let bag = createBag(), lastSolo = 'drones', toPost = null;
 let buddyHeal = null, played = 0;   // ms of drone game actually played
 let passes = [], pass = 0, lastDetect = 0, lastFrame = 0, restarting = false, detecting = false, lookTook = 0;
 let mode = 'solo', hits = 0, match = null, loading = null, runId = 0, rafId = 0;
@@ -108,6 +112,7 @@ async function choose(chosen) {
 async function play() {
   const status = $('status');
   hits = 0;
+  bag = createBag();
   $('score').textContent = '';
   passes = [];
   const run = ++runId;
@@ -187,6 +192,8 @@ const lobby = createLobby({
   scanShirt,
   feed(line) { $('feed').textContent = line; clearTimeout($('feed').timer); $('feed').timer = setTimeout(() => { $('feed').textContent = ''; }, 4000); },
   endMatch() { quit(); match = null; },
+  // Co-op goes on the board under your own name, with the drones the two of you destroyed.
+  coopOver(score) { showBest('coop', score, 'result'); },
   damaged() { navHud.ping(match.hitFrom, performance.now()); damaged(); },
   healed() { mood.on('medkit', performance.now()); sounds.armor(); },
 });
@@ -223,12 +230,45 @@ function damaged() {
 
 // Solo drone defence is over: down, or five minutes survived.
 function finishDrones(won) {
-  const kills = hits;
+  finishSolo('drones', won ? 'You held out!' : 'The drones got you', `Wave ${waveFor(hits).wave} · ${hits} drones destroyed`, hits);
+}
+
+function finishSolo(board, title, line, score) {
+  lastSolo = board;
   quit(false);
-  $('solo-title').textContent = won ? 'You held out!' : 'The drones got you';
-  $('solo-score').textContent = `Wave ${waveFor(kills).wave} · ${kills} drones destroyed`;
+  $('solo-title').textContent = title;
+  $('solo-score').textContent = line;
+  showBest(board, score, 'solo');
   $('solo-results').hidden = false;
 }
+
+// The result screen: was it a best, and should it go on the public board?
+function showBest(board, score, where) {
+  const top = record(board, score);
+  $(`${where}-best`).textContent = top ? `New best: ${score}!` : `Your best: ${best(board)}`;
+  toPost = { board, where };
+  const online = firebaseReady();
+  $(`${where}-share-row`).hidden = !online;
+  $(`${where}-share`).checked = localStorage.getItem('share') === '1';
+  $(`${where}-posted`).textContent = '';
+  if (online && $(`${where}-share`).checked) post();
+}
+async function post() {
+  const { board, where } = toPost, note = $(`${where}-posted`);
+  const name = localStorage.getItem('name') || $('name').value;
+  if (!best(board)) return;
+  note.textContent = 'Posting…';
+  try {
+    note.textContent = await postScore(board, name, best(board)) ? `Your best is on the ${BOARDS[board].name} board.` : 'The board already has your best.';
+  } catch (e) {
+    console.error(e);
+    note.textContent = 'Could not post it. It is saved on this phone and goes up after your next round.';
+  }
+}
+for (const where of ['solo', 'result']) $(`${where}-share`).addEventListener('change', e => {
+  localStorage.setItem('share', e.target.checked ? '1' : '0');
+  if (e.target.checked) post(); else $(`${where}-posted`).textContent = '';
+});
 
 const teamKills = () => mode === 'coop' ? match.me.kills + (match.other?.kills ?? 0) : hits;
 
@@ -272,9 +312,13 @@ function shoot(now) {
     // In these modes one shot is a kill; in a duel it is when the friend goes down.
     if (mode === 'hunt' || mode === 'bugs') mood.on('kill', now);
     if (mode === 'duel') match.shootOther(motion.compass());
-    if (mode === 'hunt' || mode === 'bugs') {
-      hits += 1;
-      $('score').textContent = `${target.toUpperCase()} · hits ${hits}`;
+    if (mode === 'bugs') hits += 1;
+    if (mode === 'hunt') {
+      const points = bag.hit(target, now);
+      if (points) {
+        const top = record('hunt', bag.total);
+        $('score').textContent = `${target.toUpperCase()} +${points} · ${bag.total} pts${top ? ' · new best!' : ` · best ${best('hunt')}`}`;
+      } else $('score').textContent = `${target.toUpperCase()} already counted · ${bag.total} pts`;
     }
     if (mode === 'colour') $('score').textContent = `Hit ${target}`;
     sounds.hit();
@@ -425,7 +469,14 @@ function frame(now) {
   }
 
   if (usesDetector() && detector && !detecting && now - lastDetect >= CONFIG.detectIntervalMs && video.readyState >= 2) look(now);
-  if (mode === 'bugs') bugMode.update(now, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
+  if (mode === 'bugs') {
+    bugMode.update(now, isPortrait(), $('hud').clientWidth, $('hud').clientHeight);
+    // A timed round, so scores can be compared. No clock without a motion sensor: there are no bugs.
+    if (motion.angles()) played += dt * 1000;
+    const left = Math.max(0, Math.ceil((CONFIG.bugRoundMs - played) / 1000));
+    $('score').textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · ${hits} bugs · best ${best('bugs')}`;
+    if (!left) return finishSolo('bugs', 'Time!', `${hits} bugs swatted`, hits);
+  }
   if (hasDrones()) {
     played += dt * 1000;
     if (player.downUntil) droneMode.stop();
@@ -515,7 +566,7 @@ $('hunt').addEventListener('click', () => choose('hunt'));
 $('bugs-start').addEventListener('click', () => choose('bugs'));
 $('drones').addEventListener('click', () => choose('drones'));
 $('colour-test').addEventListener('click', () => choose('colour'));
-$('solo-again').addEventListener('click', () => { $('solo-results').hidden = true; choose('drones'); });
+$('solo-again').addEventListener('click', () => { $('solo-results').hidden = true; choose(lastSolo); });
 $('solo-leave').addEventListener('click', () => { $('solo-results').hidden = true; menu.show(); });
 // Leaving a duel also leaves the room.
 $('show-card').addEventListener('click', () => {

@@ -102,6 +102,7 @@ export function createLobby(app) {
       app.endMatch();
       const r = match.result, coop = match.mode === 'coop';
       $('board').hidden = !isSquad(kind);
+      $('coop-score').hidden = !coop;
       if (isSquad(kind)) return showBoard(r);
       $('result-title').textContent = r.reason === 'left' ? 'Your friend left' : r.reason === 'lost' ? 'Connection lost'
         : coop ? (r.reason === 'wiped' ? 'Squad wiped' : 'You held out!')
@@ -109,6 +110,7 @@ export function createLobby(app) {
       $('result-score').textContent = coop
         ? `Wave ${waveFor(r.kills + r.theirKills).wave} · drones destroyed: you ${r.kills}, ${r.opponent || 'your friend'} ${r.theirKills}`
         : `You downed ${r.opponent || 'your friend'} ${r.scored} × · you were downed ${r.conceded} ×`;
+      if (coop) app.coopOver(r.kills + r.theirKills);
       show('results');
     }
   }
