@@ -155,26 +155,14 @@ h1 b { display: block; background: var(--red); color: #fff; font-size: .85rem; p
 @keyframes sheen { 55%, 100% { transform: translateX(100%); } }
 
 .stage { position: relative; min-height: 210px; }
-.stage canvas, #look canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: bottom; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
 .plate { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 8px; border-top: 2px solid var(--red); padding-top: 4px; }
 .plate span { grid-column: 1 / -1; font: 500 .6rem Chakra, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--dim); }
 .plate em { font-style: normal; color: var(--bone); }
 .plate b { font-size: 1.3rem; text-transform: uppercase; }
 #menu .plate button { font: 700 .6rem Chakra, monospace; letter-spacing: .18em; padding: 6px 9px; }
 
-/* Operator select: the chosen card opens up */
-#tab-operator { display: flex; flex-direction: column; gap: 8px; }
 .title { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-#look { flex: 1; min-height: 230px; display: flex; gap: 6px; }
-#menu #look button { position: relative; flex: 1; min-width: 0; padding: 0; overflow: hidden; background: linear-gradient(#1c1c20, #0c0c0e); }
-#menu #look button.on { flex-grow: 4; border-color: var(--red); background: radial-gradient(circle at 50% 30%, #4a1c1a, #101013 70%); }
-#look canvas { pointer-events: none; }
-#look i { position: absolute; top: 8px; left: 10px; font: 500 .65rem Chakra, monospace; color: var(--dim); z-index: 1; }
-#look b { position: absolute; z-index: 1; left: 12px; top: 30px; writing-mode: vertical-rl; font-size: .95rem; letter-spacing: .08em; }
-#look .on b { writing-mode: horizontal-tb; top: auto; bottom: 8px; font-size: 1.9rem; }
-#look .portrait { position: absolute; left: 50%; bottom: 14%; width: 130px; height: 130px; transform: translateX(-50%); filter: grayscale(1) brightness(.6); pointer-events: none; }
-#look .portrait svg { width: 100%; height: 100%; overflow: visible; }
-#look .on .portrait { left: auto; right: 8px; bottom: 8px; width: 74px; height: 74px; transform: none; filter: none; z-index: 1; }
 #menu .chips button { padding: 8px 14px; font-size: .72rem; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 #menu .swatches button { width: 46px; height: 32px; padding: 0; background: var(--swatch); border: 2px solid transparent; }
@@ -347,3 +335,26 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #vitals .who, #vitals .stat b, #vitals .stat span, #hud #reload { text-shadow: 0 1px 3px #000, 0 0 8px #000a; }
 #vitals .bar { background: #0006; }
 #hud #medkit { background: linear-gradient(to top, #2a8f3ccc var(--progress, 0%), #0004 var(--progress, 0%)); }
+
+/* ---- character creator ---- */
+#tab-operator { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(260px, 1.2fr); gap: 12px; }
+#tab-operator[hidden] { display: none; }
+#tab-operator > section { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+#look { position: relative; flex: 1; min-height: 200px; border: 1px solid #ffffff1a; background: radial-gradient(circle at 50% 35%, #4a1c1a, #101013 70%); overflow: hidden; }
+#look canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#portrait { position: absolute; z-index: 1; right: 6px; top: 6px; width: 60px; height: 60px; pointer-events: none; }
+#portrait svg { width: 100%; height: 100%; overflow: visible; }
+.creator { overflow: auto; }
+#parts { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+#groups button.on, #parts .parts button.on { border-color: var(--red); }
+#menu #parts .styles button { padding: 5px 9px; font-size: .62rem; opacity: .75; }
+#menu #parts .styles button.on { opacity: 1; }
+#char-name { width: min(100%, 260px); }
+#face .spin-fast { animation: propeller .25s linear infinite alternate; transform-origin: 50px 2px; }
+@keyframes propeller { to { transform: scaleX(.15); } }
+@media (orientation: portrait) {
+  #tab-operator { display: flex; flex-direction: column; flex: none; }
+  #tab-operator[hidden] { display: none; }
+  #look { flex: none; height: 46vh; }
+  .creator { overflow: visible; }
+}

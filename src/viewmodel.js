@@ -1,12 +1,13 @@
 // Puts the rendered arms and gun on screen, drawing them again only when the choice changes.
 import { renderViewmodel } from './viewmodel3d.js';
-import { loadLoadout, loadOperator } from './loadout.js';
+import { loadLoadout } from './loadout.js';
+import { loadCharacter } from './character.js';
 
 export function createViewmodel() {
   let drawn = '';
   return {
     prepare() {
-      const loadout = loadLoadout(), operator = loadOperator();
+      const loadout = loadLoadout(), operator = loadCharacter();
       const key = JSON.stringify([loadout, operator]);
       if (key === drawn) return;
       try {

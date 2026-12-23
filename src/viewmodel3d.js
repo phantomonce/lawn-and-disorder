@@ -3,7 +3,8 @@
 import * as THREE from '../vendor/three/three.module.js';
 import { RoundedBoxGeometry } from '../vendor/three/RoundedBoxGeometry.js';
 import { RoomEnvironment } from '../vendor/three/RoomEnvironment.js';
-import { FINISHES, SKINS, SLEEVES, cleanLoadout, cleanOperator } from './loadout.js';
+import { FINISHES, cleanLoadout } from './loadout.js';
+import { SKINS, COLOURS, CATEGORIES, cleanCharacter } from './character.js';
 
 // The view is 16:9. We also draw 200 rows below the screen, so the gun can be lifted during a reload;
 // the top 360 rows are always empty and are cut off.
@@ -35,13 +36,11 @@ const grain = (repeat, lo, hi) => {
   t.repeat.set(repeat, repeat);
   return t;
 };
-const CAMO = {
-  woodland: ['#4c5138', '#39402a', '#62603f', '#2b2e1f'],
-  desert: ['#9a8660', '#7d6a48', '#b4a077', '#5f5238'],
-  urban: ['#5d6168', '#3f434a', '#848991', '#2a2d32'],
-};
-function camo(kind) {
-  const [base, ...spots] = CAMO[kind];
+// Fabric in a plain colour, or printed with camo.
+export function fabric(key) {
+  const { base, spots } = COLOURS[key];
+  const weave = { roughness: .95, bumpMap: grain(14, 40, 220), bumpScale: 3 };
+  if (!spots) return new THREE.MeshStandardMaterial({ color: new THREE.Color(base), ...weave });
   const t = canvasTexture(256, (x, rnd) => {
     x.fillStyle = base; x.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 110; i++) {
@@ -53,24 +52,44 @@ function camo(kind) {
     }
   });
   t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return new THREE.MeshStandardMaterial({ map: t, ...weave });
 }
 
-export function materials(loadout, operator) {
+// Bare skin with inked bands, for the arm sleeve tattoo.
+function inked(skin) {
+  const t = canvasTexture(128, (x, rnd) => {
+    x.fillStyle = skin; x.fillRect(0, 0, 128, 128);
+    x.strokeStyle = 'rgba(30, 55, 72, .8)'; x.lineWidth = 5;
+    for (let i = 0; i < 46; i++) {
+      x.beginPath();
+      x.arc(rnd() * 128, rnd() * 128, 4 + rnd() * 12, rnd() * 6, rnd() * 6 + 4);
+      x.stroke();
+    }
+  });
+  t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: .68, envMapIntensity: .5 });
+}
+
+export function materials(loadout, who) {
+  const skin = SKINS[who.skin];
   const std = o => new THREE.MeshStandardMaterial(o);
   const finish = FINISHES[loadout.finish][1];
-  return {
+  const M = {
     body: std({ color: finish, metalness: .7, roughness: .4, roughnessMap: grain(3, 150, 255) }),
     furniture: std({ color: loadout.finish === 'black' ? 0x6f6047 : 0x26282b, metalness: .2, roughness: .65 }),
     dark: std({ color: 0x17191c, metalness: .75, roughness: .45 }),
     poly: std({ color: 0x24262a, metalness: .15, roughness: .7, bumpMap: grain(8, 90, 180), bumpScale: 1 }),
-    skin: std({ color: new THREE.Color(SKINS[operator.skin]), roughness: .68, bumpMap: grain(6, 100, 160), bumpScale: .6, envMapIntensity: .5 }),
-    nail: std({ color: new THREE.Color(SKINS[operator.skin]).offsetHSL(0, .05, .1), roughness: .3 }),
+    skin: std({ color: new THREE.Color(skin), roughness: .68, bumpMap: grain(6, 100, 160), bumpScale: .6, envMapIntensity: .5 }),
+    nail: std({ color: new THREE.Color(skin).offsetHSL(0, .05, .1), roughness: .3 }),
     glove: std({ color: 0x3b3833, roughness: .85, bumpMap: grain(10, 60, 200), bumpScale: 2.5 }),
-    cloth: std({ map: camo(SLEEVES[operator.look]), roughness: .95, bumpMap: grain(14, 40, 220), bumpScale: 3 }),
+    cloth: fabric(who.topColour),
     lens: new THREE.MeshPhysicalMaterial({ color: 0x88aacc, transparent: true, opacity: .2, roughness: .05 }),
     dot: new THREE.MeshBasicMaterial({ color: 0xff2a2a }),
   };
+  M.armSkin = who.tattoo === 'sleeve' ? inked(skin) : M.skin;
+  // A short sleeve leaves the forearm bare.
+  M.forearm = CATEGORIES.top.options[who.top].short ? M.armSkin : M.cloth;
+  return M;
 }
 
 export function builder(M) {
@@ -201,7 +220,7 @@ function shellParts(b, g, loadout) {
 
 function rightHand(b, g) {
   const { limb, box, M } = b;
-  limb(g, [[.34, -.34, .16], [.17, -.2, .2], [.082, -.166, .192]], [.075, .052, .037], M.cloth);
+  limb(g, [[.34, -.34, .16], [.17, -.2, .2], [.082, -.166, .192]], [.075, .052, .037], [M.cloth, M.forearm]);
   limb(g, [[.085, -.172, .2], [.056, -.145, .155]], [.039, .033], M.glove);
   box(g, [.032, .092, .066], M.glove, [.034, -.118, .12], [-.32, 0, -.12], .016);
   // Trigger finger, then three round the grip: gloved at the root, bare beyond.
@@ -216,7 +235,7 @@ function rightHand(b, g) {
 // The arm that reaches the left hand, coming from the lower left.
 function leftArm(b, g, wrist) {
   const [x, y, z] = wrist;
-  b.limb(g, [[x - .62, y - .3, z + .2], [x - .24, y - .14, z + .07], [x - .07, y - .052, z + .03]], [.085, .05, .035], b.M.cloth);
+  b.limb(g, [[x - .62, y - .3, z + .2], [x - .24, y - .14, z + .07], [x - .07, y - .052, z + .03]], [.085, .05, .035], [b.M.cloth, b.M.forearm]);
   b.limb(g, [[x - .072, y - .054, z + .031], [x, y, z]], [.037, .029], b.M.glove);
 }
 
@@ -276,7 +295,7 @@ export function disposeAll(renderer, scene) {
 // The hands are separate layers, so what they hold has to hide the parts of them behind it:
 // "left" is cut out by the gun, "leftmag" by the magazine, "leftfree" is the whole hand while it moves.
 export function renderViewmodel(loadoutIn, operatorIn) {
-  const loadout = cleanLoadout(loadoutIn), operator = cleanOperator(operatorIn);
+  const loadout = cleanLoadout(loadoutIn), operator = cleanCharacter(operatorIn);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   const { scene, camera } = stage(renderer, FRAME.w, FRAME.h + FRAME.below, 48);
   camera.setViewOffset(FRAME.w, FRAME.h, 0, 0, FRAME.w, FRAME.h + FRAME.below);
@@ -352,7 +371,7 @@ export function gunTurntable(canvas) {
       if (done) return;
       const loadout = cleanLoadout(loadoutIn);
       if (holder) scene.remove(holder);
-      const b = builder(materials(loadout, cleanOperator()));
+      const b = builder(materials(loadout, cleanCharacter()));
       const gun = new THREE.Group();
       const info = buildGun(b, gun, loadout);
       buildMag(b, gun, loadout);

@@ -20,7 +20,8 @@ import { sounds, unlockSound } from './sound.js';
 import { createMusic } from './music.js';
 import { registerUpdates } from './update.js';
 import { offerInstall } from './install.js';
-import { gunStats, loadLoadout, loadOperator } from './loadout.js';
+import { gunStats, loadLoadout } from './loadout.js';
+import { loadCharacter } from './character.js';
 import { createViewmodel } from './viewmodel.js';
 import { createMenu } from './menu.js';
 
@@ -31,7 +32,7 @@ const droneMode = createDroneMode($('bugs'), $('arrow'));
 const armor = createArmor($('vest'), $('vest-arrow'));
 const colourMode = createColourMode($('colour-tool'), $('colour-list'), $('colour-scan'), $('colour-clear'), $('colour-note'));
 const navHud = createNavHud($('compass'), $('radar'));
-const face = createFace($('face'), loadOperator());
+const face = createFace($('face'), loadCharacter());
 const viewmodel = createViewmodel();
 const menu = createMenu();
 let mood = createMood(0), downed = 0;
@@ -124,7 +125,7 @@ async function play() {
   }
   // In a duel the match owns the player, so hits from the other phone land on it.
   player = inMatch() ? match.player : R.createPlayer(performance.now(), gunStats(loadLoadout()));
-  face.set(loadOperator());
+  face.set(loadCharacter());
   $('callsign-hud').textContent = localStorage.getItem('name') || 'Player';
   $('gun-hud').textContent = player.gun.name;
   viewmodel.prepare();

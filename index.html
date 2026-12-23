@@ -28,7 +28,7 @@
       <button data-tab="play" class="on">Play</button>
       <button data-tab="guide">How to play</button>
       <button data-tab="loadout">Loadout</button>
-      <button data-tab="operator">Operator</button>
+      <button data-tab="operator">Character</button>
       <button data-tab="setup">Setup</button>
       <button data-tab="news">Updates</button>
     </nav>
@@ -158,9 +158,15 @@
   </div>
 
   <div class="tab" id="tab-operator" hidden>
-    <div class="title"><h2>Select operator</h2><div class="chips" id="sex"></div></div>
-    <div id="look"></div>
-    <div class="title"><h3>Skin tone</h3><div class="chips swatches" id="skin"></div></div>
+    <section class="preview">
+      <div id="look"><span id="portrait" aria-hidden="true"></span></div>
+      <p class="note">Drag to turn · pinch to zoom</p>
+    </section>
+    <section class="creator">
+      <div class="chips" id="squad-slots"></div>
+      <div class="chips" id="groups"></div>
+      <div id="parts"></div>
+    </section>
   </div>
 
   <div class="tab" id="tab-loadout" hidden>
