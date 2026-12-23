@@ -107,36 +107,91 @@ function thunk(d, rate, at, freq, gain) {
   }
 }
 
-// Gear and sleeves moving.
-function rustle(d, rate, from, to, gain) {
-  const f = lowpass(900, rate);
-  for (let i = Math.floor(from * rate); i < Math.min(d.length, Math.floor(to * rate)); i++) {
-    const t = (i / rate - from) / (to - from);
-    d[i] += f(noise()) * Math.sin(Math.PI * t) * (0.6 + 0.4 * Math.sin(t * 47)) * gain;
+// Reload sounds are short metal ticks and dry slides: no room echo and no cloth noise,
+// which made the old one sound washed out, and no low knocks that read as plastic.
+
+// Noise pushed through a narrow band, which is what gives it a material.
+function band(hz, q, rate) {
+  const f = 2 * Math.sin(Math.PI * Math.min(hz, rate / 6) / rate);
+  let low = 0, mid = 0;
+  return x => { low += f * mid; mid += f * (x - low - mid / q); return mid; };
+}
+
+// A small steel part meeting another: a sharp tick with a very short ring.
+function tick(d, rate, at, hz, gain) {
+  const start = Math.floor(at * rate), f = band(hz, 2.5, rate);
+  for (let i = start; i < Math.min(d.length, start + rate * 0.05); i++) {
+    const t = (i - start) / rate;
+    let v = f(noise()) * Math.exp(-t / 0.0035) * 1.4;
+    v += Math.sin(2 * Math.PI * hz * 1.31 * t) * Math.exp(-t / 0.009) * 0.22;
+    v += Math.sin(2 * Math.PI * hz * 2.17 * t) * Math.exp(-t / 0.005) * 0.14;
+    d[i] += v * gain;
   }
 }
 
-// Times are fractions of the reload, matching the keyframes in styles.css.
-function reloadSound(seconds) {
-  return render(seconds + 0.2, (d, rate) => {
-    const at = f => f * seconds;
-    rustle(d, rate, at(0.02), at(0.16), 0.7);
-    clack(d, rate, at(0.17), 1700, 0.6); thunk(d, rate, at(0.17), 190, 0.3);       // release catch
-    slide(d, rate, at(0.18), at(0.30), 2600, 0.45); clack(d, rate, at(0.30), 900, 0.35);  // magazine drags out
-    rustle(d, rate, at(0.32), at(0.54), 0.9);                                      // fetching the next one
-    clack(d, rate, at(0.55), 620, 0.35);                                           // lip finds the well
-    slide(d, rate, at(0.56), at(0.64), 1800, 0.5);
-    thunk(d, rate, at(0.65), 120, 0.9); clack(d, rate, at(0.65), 760, 1.0);        // slapped home
-    clack(d, rate, at(0.668), 2100, 0.35);
-    rustle(d, rate, at(0.68), at(0.76), 0.5);
-    for (let i = 0; i < 5; i++) clack(d, rate, at(0.76) + i * 0.012, 3200 - i * 180, 0.16);  // handle ratchets back
-    slide(d, rate, at(0.76), at(0.81), 3800, 0.6); clack(d, rate, at(0.81), 1250, 0.7);
-    thunk(d, rate, at(0.875), 150, 0.8); clack(d, rate, at(0.875), 980, 1.0); clack(d, rate, at(0.882), 2700, 0.6);  // bolt slams
-    for (const [delay, gain] of [[0.019, 0.22], [0.043, 0.12]]) {                   // the room answers
-      const gap = Math.round(delay * rate), dry = d.slice(0, d.length - gap);
-      for (let i = 0; i < dry.length; i++) d[i + gap] += dry[i] * gain;
-    }
-    for (let i = 0; i < d.length; i++) d[i] = Math.tanh(d[i] * 1.3) * 0.85;
+// Metal sliding on metal: quiet, grainy and dry.
+function scrape(d, rate, from, to, hz, gain) {
+  const f = band(hz, 1.6, rate);
+  for (let i = Math.floor(from * rate); i < Math.min(d.length, Math.floor(to * rate)); i++) {
+    const t = (i / rate - from) / (to - from);
+    d[i] += f(noise()) * Math.sin(Math.PI * t) * (0.7 + 0.3 * Math.sin(i / rate * 900)) * gain;
+  }
+}
+
+// The solid part of something seating home.
+function tap(d, rate, at, hz, gain) {
+  const start = Math.floor(at * rate);
+  for (let i = start; i < Math.min(d.length, start + rate * 0.05); i++) {
+    const t = (i - start) / rate;
+    d[i] += Math.sin(2 * Math.PI * hz * t) * Math.exp(-t / 0.01) * gain;
+  }
+}
+
+// Magazine guns. Times are fractions of the reload, matching the keyframes in styles.css.
+// pitch: small guns sound higher, big ones lower. bolt: how the next round is chambered.
+const RELOADS = {
+  carbine: { pitch: 1, weight: 1, bolt: 'handle' },
+  smg: { pitch: 1.3, weight: 0.65, bolt: 'slap' },
+  marksman: { pitch: 0.78, weight: 1.2, bolt: 'turn' },
+};
+
+function magazineReload(d, rate, seconds, { pitch: p, weight: w, bolt }) {
+  const at = f => f * seconds;
+  tick(d, rate, at(0.17), 3400 * p, 0.5);                                              // catch released
+  scrape(d, rate, at(0.18), at(0.27), 2600 * p, 0.3); tick(d, rate, at(0.27), 1900 * p, 0.25);   // magazine out
+  tick(d, rate, at(0.55), 2400 * p, 0.3);                                              // new one finds the well
+  scrape(d, rate, at(0.57), at(0.64), 2200 * p, 0.3);
+  tick(d, rate, at(0.65), 1700 * p, 0.9); tap(d, rate, at(0.65), 210 * p, 0.5 * w); tick(d, rate, at(0.667), 3900 * p, 0.3);  // seats
+  if (bolt === 'turn') {
+    tick(d, rate, at(0.73), 2600 * p, 0.45);                                           // bolt lifted
+    scrape(d, rate, at(0.75), at(0.80), 2900 * p, 0.4); tick(d, rate, at(0.80), 1500 * p, 0.6);
+    scrape(d, rate, at(0.83), at(0.875), 3100 * p, 0.4); tick(d, rate, at(0.875), 1800 * p, 0.8); tap(d, rate, at(0.875), 180, 0.4 * w);
+    tick(d, rate, at(0.91), 2900 * p, 0.55);                                           // and locked down
+  } else {
+    if (bolt === 'handle') { scrape(d, rate, at(0.75), at(0.81), 3600 * p, 0.45); tick(d, rate, at(0.81), 2300 * p, 0.5); }
+    else tick(d, rate, at(0.80), 2600 * p, 0.6);                                       // bolt already back: just a slap
+    tick(d, rate, at(0.875), 1500 * p, 1); tap(d, rate, at(0.875), 240 * p, 0.45 * w); tick(d, rate, at(0.883), 4200 * p, 0.45);
+  }
+}
+
+// Shells one by one, then the pump. shellSeconds matches the hand animation.
+function shellReload(d, rate, shells, shellSeconds) {
+  for (let i = 0; i < shells; i++) {
+    const t = i * shellSeconds, tune = 0.93 + Math.random() * 0.14;
+    tick(d, rate, t + shellSeconds * 0.36, 2100 * tune, 0.22);                         // brass rim touches the port
+    scrape(d, rate, t + shellSeconds * 0.40, t + shellSeconds * 0.58, 1500 * tune, 0.3);
+    tick(d, rate, t + shellSeconds * 0.60, 1250 * tune, 0.75); tap(d, rate, t + shellSeconds * 0.60, 260 * tune, 0.3);   // clicks past the catch
+  }
+  const end = shells * shellSeconds;
+  scrape(d, rate, end + 0.06, end + 0.17, 2400, 0.6); tick(d, rate, end + 0.17, 1100, 0.9); tap(d, rate, end + 0.17, 170, 0.45);
+  scrape(d, rate, end + 0.22, end + 0.31, 2800, 0.6); tick(d, rate, end + 0.31, 1500, 1); tap(d, rate, end + 0.31, 210, 0.5);
+}
+
+function reloadSound(gun, seconds, shells, shellSeconds) {
+  return render(seconds + 0.1, (d, rate) => {
+    if (shells) shellReload(d, rate, shells, shellSeconds);
+    else magazineReload(d, rate, seconds, RELOADS[gun] ?? RELOADS.carbine);
+    for (let i = 0; i < d.length; i++) d[i] = Math.max(-0.9, Math.min(0.9, d[i] * 0.75));
   });
 }
 
@@ -177,10 +232,13 @@ export const sounds = {
   shot: gun => bank && play((bank.shot[gun] ?? bank.shot.carbine)[Math.floor(Math.random() * 3)], 1, 0.96 + Math.random() * 0.08),
   hit: () => ping(1500, 0.09, 0.25),
   empty: () => play(bank?.empty),
-  reload: (ms = 1500) => {
-    if (!ctx) return;
-    if (!reloads.has(ms)) reloads.set(ms, reloadSound(ms / 1000));
-    play(reloads.get(ms), 1);
+  // shells: how many are being loaded one by one (0 for a magazine gun).
+  reload: (gun = 'carbine', ms = 1500, shells = 0, shellMs = 0) => {
+    if (!ctx) return null;
+    const key = `${gun} ${ms} ${shells}`;
+    if (!reloads.has(key)) reloads.set(key, reloadSound(gun, ms / 1000, shells, shellMs / 1000));
+    play(reloads.get(key), 1);
+    return reloads.get(key);
   },
   armor: () => play(bank?.armor),
 };

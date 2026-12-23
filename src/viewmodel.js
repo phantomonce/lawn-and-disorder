@@ -16,6 +16,9 @@ export function createViewmodel() {
         $('gun-body').replaceChildren(v.body);
         $('lefthand').replaceChildren(v.left, v.leftfree);
         Object.assign($('muzzle').style, { left: `${v.muzzle.x * 100}%`, top: `${v.muzzle.y * 100}%` });
+        Object.assign($('shell').style, { left: `${v.port.x * 100}%`, top: `${v.port.y * 100}%` });
+        $('gun').style.setProperty('--port-x', `${(v.port.x - v.hold.x) * 100}%`);
+        $('gun').style.setProperty('--port-y', `${(v.port.y - v.hold.y) * 100}%`);
         drawn = key;
       } catch (e) {
         console.error('Could not draw the gun', e);   // the game still plays without it

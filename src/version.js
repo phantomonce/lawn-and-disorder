@@ -4,6 +4,8 @@ export const VERSION = '0.8.3';
 
 export const NOTES = [
   { version: '0.8.3', date: '23 Dec 2026',
+    improved: ['New reload sounds for every gun, without the plastic knock and washy noise',
+      'The shotgun now loads one shell at a time, then pumps: the emptier it is, the longer it takes'],
     added: ['New match HUD: see-through bar with a solid face block, compass, and a radar for drones, bugs and incoming hits',
       'Test build: shirt colour scan (Setup → Test shirt colour scan), ahead of the 3 to 6 player modes', 'How to play: tips for the best results, including that dark and shadowy places make detection harder'],
     fixed: ['Security: the game no longer trusts what the other phone sends, and only loads from approved places',

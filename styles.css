@@ -308,3 +308,25 @@ h1 { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 #info { top: 56px; }
 #score { top: 76px; }
 #buddy { top: 116px; }
+
+/* ---- shotgun: tilt the gun and feed shells one at a time, then pump ---- */
+#shell { position: absolute; width: 2.2%; aspect-ratio: 1 / 2.3; border-radius: 30%; background: linear-gradient(#c33327 0 68%, #d9a63c 68%); box-shadow: inset -3px 0 5px #0007; opacity: 0; }
+#gun.reloading.shells { animation: load-tilt var(--reload) ease-in-out; }
+#gun.reloading.shells #carry, #gun.reloading.shells #carry canvas:last-child { animation: none; }
+#gun.reloading.shells #lefthand { animation: load-hand var(--shell) ease-in-out var(--shells); }
+#gun.reloading.shells #shell { animation: load-shell var(--shell) ease-in var(--shells); }
+@keyframes load-tilt {
+  8%, 84% { transform: translate(-50%, -9%) rotate(-9deg); }
+  91% { transform: translate(-49%, -3%) rotate(-2deg); }
+  95% { transform: translate(-51%, -5%) rotate(-4deg); }
+}
+@keyframes load-hand {
+  0%, 100% { transform: translate(calc(var(--port-x) * .6), calc(var(--port-y) + 8%)); }
+  60%, 68% { transform: translate(calc(var(--port-x) - 1%), calc(var(--port-y) - 7%)); }
+}
+@keyframes load-shell {
+  0% { opacity: 0; transform: translate(-260%, 420%) rotate(55deg); }
+  15% { opacity: 1; }
+  58% { opacity: 1; transform: translate(-50%, -20%) rotate(75deg); }
+  66%, 100% { opacity: 0; transform: translate(30%, -60%) rotate(80deg); }
+}

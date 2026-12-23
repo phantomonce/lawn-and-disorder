@@ -1,8 +1,9 @@
 # Build queue (nothing is published until the owner asks)
 
-## Done, waiting to be published (v0.8.3)
+## Published in v0.8.3
 - Shirt colour scan test, playing tips, security fixes
 - Match HUD with solid face block, compass, radar (virtual enemies and incoming hits)
+- New reload sounds per gun; shotgun loads shell by shell
 
 ## Queued
 - **3 to 6 players:** Free-for-all, then Team vs team (waits on colour scan results from a real phone)

@@ -135,7 +135,7 @@ export function createMenu() {
     $('gun-name').textContent = g.name;
     $('gun-blurb').textContent = g.blurb;
     const bars = [['Damage', g.damage / 45, g.damage], ['Rounds/s', 150 / g.fireIntervalMs, (1000 / g.fireIntervalMs).toFixed(1)],
-      ['Magazine', g.magazine / 33, g.magazine], ['Reload', 1200 / g.reloadMs, `${(g.reloadMs / 1000).toFixed(1)}s`]];
+      ['Magazine', g.magazine / 33, g.magazine], ['Reload', 1200 / g.reloadMs, g.shellMs ? `${(g.shellMs / 1000).toFixed(2)}s/shell` : `${(g.reloadMs / 1000).toFixed(1)}s`]];
     if (!$('stats').children.length) $('stats').replaceChildren(...bars.flatMap(([name]) => {
       const bar = el('i');
       bar.append(el('b'));

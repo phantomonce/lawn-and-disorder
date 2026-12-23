@@ -17,7 +17,11 @@ export function tryFire(p, now) {
 
 export function startReload(p, now) {
   if (p.downUntil || p.reloadUntil || p.medkitUntil || p.ammo === p.gun.magazine) return false;
-  p.reloadUntil = now + p.gun.reloadMs;
+  // reloadMs: how long this reload takes, which for shells depends on how many are missing.
+  p.reloadMs = p.gun.shellMs ? (p.gun.magazine - p.ammo) * p.gun.shellMs + p.gun.endMs : p.gun.reloadMs;
+  p.reloadFrom = now;
+  p.loadedFrom = p.ammo;
+  p.reloadUntil = now + p.reloadMs;
   return true;
 }
 
@@ -54,6 +58,8 @@ export function tick(p, now, dtSeconds) {
     if (now >= p.downUntil) Object.assign(p, createPlayer(now, p.gun));
     return;
   }
+  // Each shell counts as it goes in, a little before the hand comes away.
+  if (p.reloadUntil && p.gun.shellMs) p.ammo = Math.min(p.gun.magazine, p.loadedFrom + Math.floor((now - p.reloadFrom) / p.gun.shellMs + 0.4));
   if (p.reloadUntil && now >= p.reloadUntil) { p.reloadUntil = 0; p.ammo = p.gun.magazine; }
   if (p.medkitUntil && now >= p.medkitUntil) { p.medkitUntil = 0; p.medkits -= 1; heal(p, C.medkitHeal); }
   if (now - p.lastDamage >= C.regenDelayMs) heal(p, C.regenPerSec * dtSeconds);

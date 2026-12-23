@@ -126,7 +126,7 @@ async function play() {
   $('callsign-hud').textContent = localStorage.getItem('name') || 'Player';
   $('gun-hud').textContent = player.gun.name;
   viewmodel.prepare();
-  $('gun').style.setProperty('--reload', `${player.gun.reloadMs}ms`);
+  $('gun').classList.toggle('shells', !!player.gun.shellMs);
   lastFrame = performance.now();
   running = true;
   mood = createMood(performance.now());
@@ -223,7 +223,14 @@ function flash(id, ms = 150) {
 }
 
 function reload(now) {
-  if (R.startReload(player, now)) { sounds.reload(player.gun.reloadMs); mood.on('action', now); }
+  if (!R.startReload(player, now)) return;
+  const { id, shellMs, magazine } = player.gun, shells = shellMs ? magazine - player.ammo : 0;
+  const style = $('gun').style;
+  style.setProperty('--reload', `${player.reloadMs}ms`);
+  style.setProperty('--shell', `${shellMs ?? 0}ms`);
+  style.setProperty('--shells', shells);
+  sounds.reload(id, player.reloadMs, shells, shellMs);
+  mood.on('action', now);
 }
 
 function shoot(now) {
@@ -374,7 +381,7 @@ function render(now) {
   $('healthbar').style.width = `${player.health}%`;
   $('armorbar').style.width = `${player.armor}%`;
   $('medkits').textContent = player.medkits;
-  $('ammo').textContent = player.reloadUntil ? '…' : player.ammo;
+  $('ammo').textContent = player.reloadUntil && !player.gun.shellMs ? '…' : player.ammo;
   $('gun').classList.toggle('reloading', !!player.reloadUntil);
   const healing = buddyHeal ? (now - buddyHeal.start) / CONFIG.medkitMs
     : player.medkitUntil ? 1 - (player.medkitUntil - now) / CONFIG.medkitMs : 0;

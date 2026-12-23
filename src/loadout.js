@@ -3,7 +3,7 @@ export const GUNS = {
   carbine: { name: 'Carbine', blurb: 'Balanced all-rounder', damage: 20, fireIntervalMs: 250, magazine: 12, reloadMs: 1500, edge: 0.2 },
   smg: { name: 'SMG', blurb: 'Fast, light hits', damage: 13, fireIntervalMs: 150, magazine: 22, reloadMs: 1400, edge: 0.2 },
   marksman: { name: 'Marksman', blurb: 'Slow, heavy hits', damage: 40, fireIntervalMs: 650, magazine: 6, reloadMs: 2000, edge: 0.25 },
-  shotgun: { name: 'Shotgun', blurb: 'Forgiving aim, slow', damage: 45, fireIntervalMs: 900, magazine: 5, reloadMs: 2100, edge: 0.02 },
+  shotgun: { name: 'Shotgun', blurb: 'Forgiving aim, slow', damage: 45, fireIntervalMs: 900, magazine: 5, shellMs: 550, endMs: 500, edge: 0.02 },
 };
 export const OPTICS = { irons: 'Iron sights', reddot: 'Red dot', holo: 'Holographic', scope: 'Scope' };
 export const GRIPS = { none: 'No grip', vertical: 'Vertical grip', angled: 'Angled grip' };
@@ -43,8 +43,15 @@ export function cleanOperator(x) {
 // What the chosen gun and magazine do in play.
 export function gunStats(loadout) {
   const l = cleanLoadout(loadout), g = { ...GUNS[l.gun], id: l.gun };
-  if (l.mag === 'extended') { g.magazine = Math.round(g.magazine * 1.5); g.reloadMs += 300; }
-  if (l.mag === 'quick') g.reloadMs -= 300;
+  if (l.mag === 'extended') g.magazine = Math.round(g.magazine * 1.5);
+  if (g.shellMs) {
+    // Loaded one shell at a time: this is the time for an empty gun.
+    if (l.mag === 'quick') g.shellMs -= 100;
+    g.reloadMs = g.magazine * g.shellMs + g.endMs;
+  } else {
+    if (l.mag === 'extended') g.reloadMs += 300;
+    if (l.mag === 'quick') g.reloadMs -= 300;
+  }
   return g;
 }
 

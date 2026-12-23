@@ -61,3 +61,24 @@ test('the chosen gun sets magazine, fire rate and reload, and keeps them after r
   R.applyDamage(p, 200, 3000); R.tick(p, 13000, 0);
   assert.equal(p.ammo, 33);
 });
+
+test('the shotgun loads one shell at a time, and takes longer the emptier it is', async () => {
+  const { gunStats } = await import('../src/loadout.js');
+  const g = gunStats({ gun: 'shotgun', mag: 'extended' });
+  assert.deepEqual([g.magazine, g.shellMs], [8, 550]);
+  const p = R.createPlayer(0, g);
+  p.ammo = 6;
+  R.startReload(p, 1000);
+  assert.equal(p.reloadMs, 2 * g.shellMs + g.endMs);
+  R.tick(p, 1100, 0); assert.equal(p.ammo, 6);
+  R.tick(p, 1000 + g.shellMs, 0); assert.equal(p.ammo, 7);
+  R.tick(p, 1000 + 2 * g.shellMs, 0); assert.equal(p.ammo, 8);
+  assert.ok(p.reloadUntil, 'still pumping');
+  R.tick(p, 1000 + p.reloadMs, 0); assert.equal(p.reloadUntil, 0);
+});
+test('other guns reload in one go', async () => {
+  const p = R.createPlayer(0);
+  p.ammo = 3; R.startReload(p, 0);
+  assert.equal(p.reloadMs, p.gun.reloadMs);
+  R.tick(p, 700, 0); assert.equal(p.ammo, 3);
+});

@@ -177,12 +177,26 @@ const magCentre = loadout => {
 };
 
 export function buildMag(b, g, loadout) {
+  if (SHAPES[loadout.gun].pump) return shellParts(b, g, loadout);
   const [n, w, d, curve] = SHAPES[loadout.gun].mag;
   const count = n + (loadout.mag === 'extended' ? 3 : 0);
   for (let i = 0; i < count; i++) b.box(g, [w, .034, d], b.M.body, [0, -.085 - i * .028, -.045 - i * i * curve], [curve * 18 + i * curve * 27, 0, 0]);
   const last = count - 1;
   b.box(g, [w + .006, .012, d + .008], b.M.poly, [0, -.098 - last * .028, -.045 - last * last * curve], [curve * 18 + last * curve * 27, 0, 0]);
   if (loadout.mag === 'quick') b.box(g, [.008, .06, .03], b.M.furniture, [0, -.13 - last * .028, -.045 - last * last * curve], [.3, 0, 0], .003);
+}
+
+// A pump shotgun has no box magazine: it feeds from the tube under the barrel.
+function shellParts(b, g, loadout) {
+  const s = SHAPES[loadout.gun], front = -s.rec / 2;
+  if (loadout.mag === 'extended') b.tube(g, .023, .023, .12, b.M.body, [0, -.042, front - s.guard - s.barrel + .1]);
+  if (loadout.mag === 'quick') {
+    // Spare shells held on the side of the receiver.
+    for (let i = 0; i < 4; i++) {
+      b.box(g, [.014, .044, .019], b.M.furniture, [-.04, -.004, .09 - i * .03], [0, 0, 0], .006);
+      b.box(g, [.015, .01, .02], b.M.dark, [-.04, -.03, .09 - i * .03], [0, 0, 0], .002);
+    }
+  }
 }
 
 function rightHand(b, g) {
@@ -273,7 +287,7 @@ export function renderViewmodel(loadoutIn, operatorIn) {
   buildMag(b, groups.mag, loadout);
   rightHand(b, groups.body);
   guardHand(b, groups.left, info);
-  magHand(b, groups.leftmag, loadout);
+  if (!SHAPES[loadout.gun].pump) magHand(b, groups.leftmag, loadout);
 
   const rig = new THREE.Group();
   rig.add(...Object.values(groups));
@@ -306,7 +320,14 @@ export function renderViewmodel(loadoutIn, operatorIn) {
   hidden.dispose();
   rig.updateMatrixWorld();
   const p = groups.body.localToWorld(new THREE.Vector3(0, info.my, info.end - .06)).project(camera);
+  const onScreen = (x, y, z) => {
+    const q = groups.body.localToWorld(new THREE.Vector3(x, y, z)).project(camera);
+    return { x: (q.x + 1) / 2, y: ((1 - q.y) / 2 * (FRAME.h + FRAME.below) - FRAME.crop) / OUT };
+  };
   out.muzzle = { x: (p.x + 1) / 2, y: ((1 - p.y) / 2 * (FRAME.h + FRAME.below) - FRAME.crop) / OUT };
+  // Where shells go in, and where the support hand rests, for the loading animation.
+  out.port = onScreen(0, -.075, -.03);
+  out.hold = onScreen(0, info.gy, info.gz);
   disposeAll(renderer, scene);
   return out;
 }
