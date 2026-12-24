@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://*.firebasedatabase.app; connect-src 'self' https://*.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://0.peerjs.com wss://0.peerjs.com; frame-src https://*.firebasedatabase.app; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' https://*.firebasedatabase.app; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://0.peerjs.com wss://0.peerjs.com; frame-src https://*.firebasedatabase.app; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lawn &amp; Disorder</title>
 <meta name="description" content="Toy-gun shooter that turns your phone camera and the real world into the game. Play solo or with a friend.">
 <meta property="og:title" content="Lawn &amp; Disorder">
@@ -207,7 +207,9 @@
       <div class="chips" id="board-pick"></div>
       <p id="board-note" class="note" role="status"></p>
       <ol id="top"></ol>
-      <p class="note">Scores are sent by each phone and cannot be proved, so treat the board as friendly bragging.</p>
+      <p class="note">Scores are sent by each phone and cannot be proved, so treat the board as friendly bragging. To report a name, see <a href="legal.html#contact">contact</a>.</p>
+      <button id="forget">Delete my online data</button>
+      <p id="forget-note" class="note" role="status"></p>
     </section>
   </div>
 
@@ -237,6 +239,8 @@
     <section class="panel">
       <h2>Install</h2>
       <p class="note">Android Chrome menu → Add to Home screen. iPhone Safari Share → Add to Home Screen. Play once with internet after installing.</p>
+      <h2>Legal</h2>
+      <p class="note"><a href="legal.html">Privacy, terms, safety and credits</a></p>
       <h2>Play safe</h2>
       <p class="note">Watch where you run. Only play where a toy-gun game won't alarm anyone, and only aim at people who are playing.</p>
     </section>
@@ -244,11 +248,23 @@
   <div class="tab" id="tab-news" hidden></div>
   <p id="status" role="status"></p>
 </main>
+<section id="terms" class="screen" role="dialog" aria-modal="true" aria-labelledby="terms-title" hidden>
+  <h2 id="terms-title">Before you play</h2>
+  <ul>
+    <li><b>You move around at your own risk.</b> Look up, watch for traffic, stairs, water and people. Never play while driving or cycling.</li>
+    <li><b>Only aim at people who are playing.</b> Do not film or follow strangers.</li>
+    <li>Play only where you are allowed to be, and where a toy-gun game will not alarm anyone.</li>
+    <li><b>Under 18?</b> Ask a parent or guardian before you play.</li>
+  </ul>
+  <p>The game is free and comes as it is. To the extent the law allows, we are not liable for injury or damage from how or where you play. This does not limit liability for gross negligence or any right the law gives you.</p>
+  <p><a href="legal.html">Read the terms and privacy notice</a></p>
+  <button id="terms-accept">I understand and accept</button>
+</section>
 <section id="solo-results" class="screen" hidden>
   <h2 id="solo-title"></h2>
   <p id="solo-score"></p>
   <p id="solo-best"></p>
-  <label id="solo-share-row"><input type="checkbox" id="solo-share"> Show my name and best scores on the public leaderboard</label>
+  <label id="solo-share-row"><input type="checkbox" id="solo-share"> Show my name and best scores on the public leaderboard (I am 18+, or a parent agrees)</label>
   <p id="solo-posted" class="note" role="status"></p>
   <div class="row"><button id="solo-again">Play again</button><button id="solo-leave">Menu</button></div>
 </section>
@@ -285,7 +301,7 @@
   <ol id="board" hidden></ol>
   <div id="coop-score" hidden>
   <p id="result-best"></p>
-  <label id="result-share-row"><input type="checkbox" id="result-share"> Show my name and best scores on the public leaderboard</label>
+  <label id="result-share-row"><input type="checkbox" id="result-share"> Show my name and best scores on the public leaderboard (I am 18+, or a parent agrees)</label>
   <p id="result-posted" class="note" role="status"></p>
   </div>
   <button id="again">Back to room</button>

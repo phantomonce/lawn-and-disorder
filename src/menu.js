@@ -2,7 +2,7 @@
 import * as L from './loadout.js';
 import * as C from './character.js';
 import { BOARDS, best } from './scores.js';
-import { topScores } from './net/leaderboard.js';
+import { topScores, forgetMe } from './net/leaderboard.js';
 import { firebaseReady } from './net/firebase.js';
 import { VERSION, NOTES } from './version.js';
 import { createFace } from './face.js';
@@ -252,6 +252,28 @@ export function createMenu() {
       if (mineAsk === asked) $('board-note').textContent = 'Could not load the leaderboard. Check your internet connection.';
     }
   }
+
+  $('forget').addEventListener('click', async () => {
+    if (!firebaseReady() || !confirm('Remove your name and scores from the public leaderboard?')) return;
+    localStorage.setItem('share', '0');
+    $('forget-note').textContent = 'Deleting…';
+    try {
+      await forgetMe();
+      $('forget-note').textContent = 'Done. Your online data is deleted. Bests on this phone are kept.';
+      drawScores();
+    } catch (e) {
+      console.error(e);
+      $('forget-note').textContent = 'Could not delete it. Check your internet, or ask us using the contact on the legal page.';
+    }
+  });
+  // Nobody plays until they have seen the safety rules and terms once.
+  $('terms').hidden = localStorage.getItem('terms') === '1';
+  $('menu').inert = !$('terms').hidden;
+  $('terms-accept').addEventListener('click', () => {
+    localStorage.setItem('terms', '1');
+    $('terms').hidden = true;
+    $('menu').inert = false;
+  });
 
   function open(next) {
     tab = next;

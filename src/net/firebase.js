@@ -23,7 +23,7 @@ export async function openFirebase() {
     db.connectDatabaseEmulator(database, emu.host, emu.database);
   }
   const { user } = await auth.signInAnonymously(session);
-  return { db, database, uid: user.uid };
+  return { db, database, user, uid: user.uid };
 }
 
 export async function connectFirebase({ code, isHost, onMessage }) {

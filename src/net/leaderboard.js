@@ -4,6 +4,13 @@ import { BOARDS, cleanName, topList } from '../scores.js';
 
 const within = promise => Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('Could not reach the leaderboard. Check your internet connection.')), 15000))]);
 
+// Takes this phone's lines off the boards, then removes its anonymous sign-in.
+export async function forgetMe() {
+  const { db, database, uid, user } = await within(openFirebase());
+  for (const board of Object.keys(BOARDS)) await within(db.remove(db.ref(database, `boards/${board}/${uid}`)));
+  await within(user.delete());
+}
+
 // Each phone has one line per board, and it can only go up.
 export async function postScore(board, name, score) {
   if (!Object.hasOwn(BOARDS, board) || !Number.isInteger(score) || score < 1 || score > BOARDS[board].max) return false;

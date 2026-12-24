@@ -1,8 +1,12 @@
 // The version shown in the menu, and what changed in each one, newest first.
 // Every release: raise VERSION here and in sw.js, and add its notes.
-export const VERSION = '0.8.6';
+export const VERSION = '0.8.7';
 
 export const NOTES = [
+  { version: '0.8.7', date: '24 Dec 2026',
+    added: ['Safety rules and terms on first start', 'Privacy notice, terms and credits page', 'Delete my online data button on the Scores tab'],
+    improved: ['Menus can be zoomed'],
+    fixed: ['The camera detection library no longer reports usage figures to Google'] },
   { version: '0.8.6', date: '23 Dec 2026',
     added: ['High scores, with online leaderboards for Bug hunt, Drone defence and Drone co-op (your name is only shown if you tick the box)', 'Hunting points by animal'],
     improved: ['Bug hunt is now a 2-minute round'] },

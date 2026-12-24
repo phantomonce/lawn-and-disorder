@@ -1,9 +1,9 @@
 // The app runs from its saved copy and only changes when an update is installed.
 // Every release: raise VERSION here and in src/version.js. Raise BIG_CACHE when vendor/ or models/ change.
-const VERSION = '0.8.6';
+const VERSION = '0.8.7';
 const APP = `lad-app-${VERSION}`;
 const BIG_CACHE = 'lad-big-v1';
-const FILES = ['./', 'index.html', 'styles.css', 'manifest.webmanifest', 'icons/icon-192.png',
+const FILES = ['./', 'index.html', 'styles.css', 'legal.html', 'THIRD_PARTY_NOTICES.txt', 'manifest.webmanifest', 'icons/icon-192.png',
   'src/main.js', 'src/config.js', 'src/rules.js', 'src/targeting.js', 'src/camera.js', 'src/detector.js', 'src/detect-client.js', 'src/detect-worker.js', 'src/colour.js', 'src/colourmode.js', 'src/nav.js', 'src/geo.js', 'src/scores.js', 'src/net/leaderboard.js', 'src/character.js', 'src/navhud.js', 'src/sound.js', 'src/bugs.js', 'src/bugmode.js',
   'src/lobby.js', 'src/motion.js', 'src/pickup.js', 'src/armor.js', 'src/mood.js', 'src/face.js',
   'src/loadout.js', 'src/menu.js', 'src/viewmodel.js', 'src/viewmodel3d.js', 'src/operator3d.js', 'src/drones.js', 'src/dronemode.js', 'src/version.js', 'src/music.js', 'src/update.js', 'src/install.js',
