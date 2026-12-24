@@ -15,5 +15,11 @@
 ## Published in v0.8.6
 - High scores, leaderboards (database rules published 23 Dec), hunting points
 
+## Published in v0.8.7
+- Safety and terms screen, privacy and credits page, delete online data (needs the new database rules), detection library usage reporting switched off
+
 ## Still to do
+- Publish the v0.8.7 database rules
+- Legal page: add a street address
+- Register the Information Officer, then update the legal page
 - Test everything in v0.8.4 on real phones, especially shirt colours outdoors

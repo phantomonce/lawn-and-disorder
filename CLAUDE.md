@@ -6,4 +6,4 @@
 - A new outside address needs adding to the Content-Security-Policy in `index.html`.
 - **Publishing:** pushing to `main` puts the game live. The owner is batching changes: do not push until asked.
 - Every release: raise the version in `src/version.js` and `sw.js`, and add patch notes.
-- The repository is public: no names, personal details or secrets.
+- The repository is public: no names, personal details or secrets, except the business contact details on `legal.html` that the owner approved.
